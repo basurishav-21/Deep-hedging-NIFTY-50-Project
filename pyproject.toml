@@ -29,6 +29,11 @@ dev = [
     "pfhedge>=0.20",  # used ONLY inside tests, as a reference implementation
 ]
 
+data = [
+    "requests>=2.31",
+    "yfinance>=0.2.40",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -39,6 +44,7 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+extend-exclude = ["notebooks"]  # notebook cells use shell commands (!pip, !python)
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N"]

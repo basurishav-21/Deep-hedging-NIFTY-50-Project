@@ -1,0 +1,9 @@
+# The paper's Section 5 on the authors' 28-step time grid: the version whose numbers appear
+# in Tables B1-B4 (see docs/02-market.md). Used to compare our results with the tables.
+base: base.yaml
+
+experiment:
+  name: replication_authors_grid
+
+market:
+  time_grid: authors

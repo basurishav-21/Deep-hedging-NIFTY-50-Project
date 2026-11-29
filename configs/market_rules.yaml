@@ -1,0 +1,37 @@
+# NIFTY market rules over the data window (step 1.4). Every period lists the date it took
+# effect and a source. Used by ndh.data.rules for cost calibration (Phase 9) and the rupee
+# conversion (Phase 11). Values marked "unverified" come from general knowledge and are
+# small next to STT; they are re-checked when c is calibrated in Phase 9.
+
+stt_futures_sell:            # securities transaction tax on the SELL side of futures, % of value
+  - {from: 2008-06-01, value: 0.017, source: "rate in force before the 2013 cut (see next row)"}
+  - {from: 2013-06-01, value: 0.010, source: "https://www.business-standard.com/article/reuters/nse-to-implement-transaction-tax-cut-as-of-june-1-113052500083_1.html"}
+  - {from: 2023-04-01, value: 0.0125, source: "https://caalley.com/new-update/budget-news-listings/government-hikes-securities-transaction-tax-on-futures-options-contracts"}
+  - {from: 2024-10-01, value: 0.020, source: "https://zerodha.com/marketintel/bulletin/391488/revision-in-transactions-charges-from-1st-october-2024"}
+  - {from: 2026-04-01, value: 0.050, source: "https://www.businesstoday.in/markets/story/stt-hike-on-fo-trades-to-take-effect-from-april-1-trading-costs-to-rise-522428-2026-03-26"}
+
+exchange_txn_futures:        # NSE transaction charge on futures, % of value, both sides
+  - {from: 2010-01-01, value: 0.0019, source: "approximate slab rate before Oct 2024 (0.00188% just before the change)", status: unverified-before-2024}
+  - {from: 2024-10-01, value: 0.00173, source: "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/why-am-i-being-charged-higher-transaction-charges"}
+
+sebi_fee:                    # SEBI turnover fee, % of value, both sides (Rs 10 per crore)
+  - {from: 2010-01-01, value: 0.0001, source: "SEBI turnover fee, Rs 10 per crore", status: unverified}
+
+stamp_duty_futures_buy:      # stamp duty on the BUY side of futures, % of value
+  - {from: 2010-01-01, value: 0.002, source: "uniform rate under the Indian Stamp Act from 1 Jul 2020; state rates of similar size before", status: unverified}
+
+gst_on_charges:              # GST (service tax before Jul 2017) on exchange + SEBI charges, % of those charges
+  - {from: 2010-01-01, value: 18.0, source: "GST 18% from 1 Jul 2017; service tax of similar size before", status: unverified}
+
+nifty_lot_size:              # units of the index per futures contract (front-month contract)
+  - {from: 2010-01-01, value: 50, source: "lot size before the Oct 2014 revision"}
+  - {from: 2014-10-31, value: 25, source: "https://zerodha.com/z-connect/general/lot-sizes-reduced-for-various-nse-fo-contracts"}
+  - {from: 2015-08-28, value: 75, source: "https://www.business-standard.com/article/news-cm/nse-raises-lot-size-of-f-o-contracts-on-nifty-to-75-from-25-115080800342_1.html"}
+  - {from: 2021-06-25, value: 50, source: "https://zerodha.com/marketintel/bulletin/291849/revision-in-lot-size-of-nifty-and-stock-fo-contracts (July 2021 expiry onwards)"}
+  - {from: 2024-04-26, value: 25, source: "https://upstox.com/news/market-news/trading/nse-slashes-lot-size-for-nifty50-derivative-contracts/article-77922"}
+  - {from: 2025-01-31, value: 75, source: "https://zerodha.com/marketintel/bulletin/393605/revision-in-lot-size-of-index-derivative-contracts-from-november-20-2024 (first monthly expiry with 75: Feb 2025)"}
+  - {from: 2025-12-31, value: 65, source: "https://www.business-standard.com/markets/capital-market-news/nse-announces-reduction-in-derivative-lot-size-for-four-key-indices-125100701081_1.html", status: date-checked-against-udiff-data}
+
+expiry_weekday:              # weekday of NIFTY monthly expiry
+  - {from: 2010-01-01, value: Thursday, source: "long-standing NSE convention"}
+  - {from: 2025-09-01, value: Tuesday, source: "https://www.angelone.in/news/market-updates/why-nifty-expiry-changed-to-tuesday"}

@@ -87,13 +87,20 @@ def iteration_band(net: nn.Module, opt: torch.optim.Optimizer, n_paths: int) -> 
     opt.step()
 
 
+def _sync() -> None:
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()  # GPU work is asynchronous: wait before reading the clock
+
+
 def time_it(step, net: nn.Module, n_paths: int, repeats: int) -> float:
     opt = torch.optim.Adam(net.parameters(), lr=1e-3)
     for _ in range(2):  # warm-up, not timed
         step(net, opt, n_paths)
+    _sync()
     start = time.perf_counter()
     for _ in range(repeats):
         step(net, opt, n_paths)
+    _sync()
     return (time.perf_counter() - start) / repeats
 
 
@@ -101,11 +108,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--n-paths", type=int, default=50_000)
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--device", default="cpu", help="cpu or cuda (Kaggle GPU)")
     args = parser.parse_args()
 
+    torch.set_default_device(args.device)  # every tensor below is created on this device
     torch.manual_seed(0)
     print(f"Machine: {platform.processor() or platform.machine()} | torch {torch.__version__}")
-    print(f"CPU threads used by PyTorch: {torch.get_num_threads()}")
+    print(f"Device: {args.device} | CPU threads used by PyTorch: {torch.get_num_threads()}")
     print(f"Paths per iteration: {args.n_paths:,} | steps: {N_STEPS}\n")
 
     t_ff = time_it(iteration_feedforward, mlp(4, 1), args.n_paths, args.repeats)
