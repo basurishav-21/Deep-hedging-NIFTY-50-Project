@@ -10,6 +10,7 @@ market:                 # Section 2.1 and Section 5
   maturity_days: 30     # T = 30/365
   days_per_year: 365    # time step dt = 1/365
   time_grid: paper      # "paper": 30 steps as stated; "authors": 28 steps, as their public code produces
+  scheme: exact         # "exact": log-normal solution of Eq. 1; "euler": Eq. 1 applied literally
 
 option:                 # Examples 2.1 and 2.2
   kind: european        # european | lookback
