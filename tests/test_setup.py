@@ -15,7 +15,7 @@ def test_base_config_has_paper_settings():
     assert cfg["market"]["sigma"] == 0.2
     assert cfg["market"]["maturity_days"] == 30
     assert cfg["risk"]["lam"] == 1.0
-    assert cfg["model"] == {"n_layers": 4, "n_units": 32}
+    assert cfg["model"] == {"n_layers": 4, "n_units": 32, "clamp_slope": 0.0}
     assert cfg["training"]["n_paths"] == 50000
     assert cfg["training"]["n_iterations"] == 1000
     assert cfg["seeds"] == [0, 1, 2, 3, 4]

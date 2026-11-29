@@ -28,6 +28,7 @@ risk:                   # Example 2.6, entropic risk measure
 model:                  # Section 5: four hidden layers of 32 ReLU units
   n_layers: 4
   n_units: 32
+  clamp_slope: 0.0      # band network only: Section 4.1 tip, off as in the authors' code
 
 training:               # Section 5
   n_paths: 50000        # Monte Carlo paths per iteration

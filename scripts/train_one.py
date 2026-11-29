@@ -3,6 +3,7 @@
 Examples (from the project folder, with the virtual environment active):
 
     python scripts/train_one.py --config configs/dev.yaml --cost 0.001
+    python scripts/train_one.py --config configs/dev.yaml --cost 0.001 --method band
     python scripts/train_one.py --config configs/base.yaml --cost 0.00055 --option lookback
 
 The full sweeps of Phase 8 call the same functions for every cost and seed.
@@ -19,13 +20,13 @@ from pathlib import Path
 import torch
 
 from ndh.config import load_config
-from ndh.hedgers import FeedForwardHedger
+from ndh.hedgers import FeedForwardHedger, NoTransactionBandHedger
 from ndh.market import make_time_grid
 from ndh.options import OptionSpec
 from ndh.train import MarketSetup, evaluate, train
 from ndh.utils import get_device, set_seed
 
-HEDGERS = {"feedforward": FeedForwardHedger}
+HEDGERS = {"feedforward": FeedForwardHedger, "band": NoTransactionBandHedger}
 
 
 def main() -> None:
@@ -51,7 +52,10 @@ def main() -> None:
     setup = MarketSetup(
         option, grid, market["sigma"], args.cost, cfg["risk"]["lam"], market["scheme"], str(device)
     )
-    hedger = HEDGERS[args.method](option, cfg["model"]["n_layers"], cfg["model"]["n_units"])
+    model = cfg["model"]
+    hedger = HEDGERS[args.method](option, model["n_layers"], model["n_units"])
+    if args.method == "band":
+        hedger.clamp_slope = model.get("clamp_slope", 0.0)
     hedger.to(device)
     generator = torch.Generator(device=device).manual_seed(seed)
 

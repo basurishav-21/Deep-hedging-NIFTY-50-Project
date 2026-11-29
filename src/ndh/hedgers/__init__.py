@@ -6,7 +6,8 @@ where column i is the number of shares held over [t_i, t_{i+1}], decided using o
 information available at t_i.
 """
 
+from ndh.hedgers.band_network import NoTransactionBandHedger, clamp
 from ndh.hedgers.feedforward import FeedForwardHedger
 from ndh.hedgers.mlp import MultiLayerPerceptron
 
-__all__ = ["FeedForwardHedger", "MultiLayerPerceptron"]
+__all__ = ["FeedForwardHedger", "MultiLayerPerceptron", "NoTransactionBandHedger", "clamp"]
