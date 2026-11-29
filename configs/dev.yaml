@@ -1,0 +1,19 @@
+# Small, fast settings for developing and testing on a laptop CPU.
+# Same model and market as the paper; fewer paths, iterations, costs and seeds.
+base: base.yaml
+
+experiment:
+  name: dev_european
+
+costs:
+  log_min: -8.0
+  log_max: -6.0
+  log_step: 1.0         # three costs plus zero
+
+training:
+  n_paths: 5000
+  n_iterations: 50
+  n_eval: 2
+
+seeds: [0]
+device: cpu

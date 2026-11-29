@@ -1,0 +1,38 @@
+# Paper replication settings: Imaki et al. (2021), Section 5.
+# Every other config starts from this file and overrides only what it changes.
+
+experiment:
+  name: paper_european
+
+market:                 # Section 2.1 and Section 5
+  s0: 1.0               # initial price
+  sigma: 0.2            # volatility, 20%
+  maturity_days: 30     # T = 30/365
+  days_per_year: 365    # time step dt = 1/365
+  time_grid: paper      # "paper": 30 steps as stated; "authors": 28 steps, as their public code produces
+
+option:                 # Examples 2.1 and 2.2
+  kind: european        # european | lookback
+  strike: 1.0           # the lookback experiment uses 1.03
+
+costs:                  # Section 5: c = 0 and c = exp(k), k = -10.00, -9.75, ..., -5.00
+  include_zero: true
+  log_min: -10.0
+  log_max: -5.0
+  log_step: 0.25
+
+risk:                   # Example 2.6, entropic risk measure
+  lam: 1.0              # risk-aversion coefficient lambda
+
+model:                  # Section 5: four hidden layers of 32 ReLU units
+  n_layers: 4
+  n_units: 32
+
+training:               # Section 5
+  n_paths: 50000        # Monte Carlo paths per iteration
+  n_iterations: 1000    # gradient updates
+  lr: 0.001             # Adam with the defaults of Kingma and Ba (2014)
+  n_eval: 20            # evaluation averages 20 Monte Carlo runs
+
+seeds: [0, 1, 2, 3, 4]  # five independent runs (Fig. 2 caption)
+device: auto            # auto | cpu | cuda
