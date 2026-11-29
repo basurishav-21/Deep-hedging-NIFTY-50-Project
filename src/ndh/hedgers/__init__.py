@@ -9,5 +9,13 @@ information available at t_i.
 from ndh.hedgers.band_network import NoTransactionBandHedger, clamp
 from ndh.hedgers.feedforward import FeedForwardHedger
 from ndh.hedgers.mlp import MultiLayerPerceptron
+from ndh.hedgers.whalley_wilmott import WhalleyWilmottHedger, whalley_wilmott_half_width
 
-__all__ = ["FeedForwardHedger", "MultiLayerPerceptron", "NoTransactionBandHedger", "clamp"]
+__all__ = [
+    "FeedForwardHedger",
+    "MultiLayerPerceptron",
+    "NoTransactionBandHedger",
+    "WhalleyWilmottHedger",
+    "clamp",
+    "whalley_wilmott_half_width",
+]
