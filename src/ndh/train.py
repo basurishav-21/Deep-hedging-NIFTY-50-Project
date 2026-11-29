@@ -30,7 +30,7 @@ class MarketSetup:
 
     option: OptionSpec
     grid: TimeGrid
-    sigma: float
+    sigma: float | tuple[float, float]  # one volatility, or a (low, high) range sampled per path
     cost: float
     lam: float = 1.0
     scheme: str = "exact"
@@ -40,16 +40,20 @@ class MarketSetup:
 def simulate_wealth(
     hedger: nn.Module, setup: MarketSetup, n_paths: int, generator: torch.Generator
 ) -> torch.Tensor:
-    """Simulate ``n_paths`` futures, hedge them, return final wealth P(-Z, S, delta) (Eq. 4)."""
+    """Simulate ``n_paths`` futures, hedge them, return final wealth P(-Z, S, delta) (Eq. 4).
+
+    With a (low, high) volatility range, each path gets its own sigma drawn uniformly from
+    the range; the hedger sees that sigma among its inputs, as Section 5 already provides.
+    """
+    sigma = setup.sigma
+    if isinstance(sigma, tuple | list):
+        low, high = sigma
+        u = torch.rand(n_paths, generator=generator, device=setup.device)
+        sigma = low + (high - low) * u
     prices = simulate_gbm(
-        n_paths,
-        setup.sigma,
-        setup.grid,
-        scheme=setup.scheme,
-        generator=generator,
-        device=setup.device,
+        n_paths, sigma, setup.grid, scheme=setup.scheme, generator=generator, device=setup.device
     )
-    hedge = hedger(prices, setup.grid, setup.sigma)
+    hedge = hedger(prices, setup.grid, sigma)
     return terminal_wealth(setup.option.payoff(prices), prices, hedge, setup.cost)
 
 

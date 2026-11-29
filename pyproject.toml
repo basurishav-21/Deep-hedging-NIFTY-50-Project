@@ -27,6 +27,7 @@ dev = [
     "ruff>=0.6",
     "pre-commit>=3.5",
     "pfhedge>=0.20",  # used ONLY inside tests, as a reference implementation
+    "requests>=2.31",  # ndh.data.sources imports it; tests import that module
 ]
 
 data = [

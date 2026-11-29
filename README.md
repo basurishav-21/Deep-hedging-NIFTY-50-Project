@@ -4,8 +4,8 @@ A from-scratch reproduction of **Imaki, Imajo, Ito, Minami & Nakagawa (2021), _N
 Network: A Neural Network Architecture for Efficient Deep Hedging_ ([arXiv:2103.01775](https://arxiv.org/abs/2103.01775))**,
 followed by the same method calibrated to, and backtested on, the NIFTY 50 index.
 
-> **Status:** Phases 0-7 done; Phase 8 (full replication) ready to run on Kaggle. This README grows with each phase; the final
-> version will explain the results for readers new to the maths.
+> **Status:** Phases 0-9 built; Phase 8 (replication) and Phase 9 (NIFTY simulation) run on Kaggle.
+> This README grows with each phase; the final version will explain the results for readers new to the maths.
 
 ## What this project does
 

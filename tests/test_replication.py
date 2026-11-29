@@ -116,3 +116,69 @@ def test_sweep_resumes_and_figures_are_made(tmp_path):
     text = (out / "comparison.md").read_text(encoding="utf-8")
     assert "Table B1" in text and "Table B4" in text and "claims, checked" in text
     assert math.isfinite(pd.read_csv(out / "summary.csv").price.mean())
+
+
+# ---------------------------------------------------------------- Phase 9: NIFTY calibration
+
+
+def test_cost_rate_parts_add_up_and_follow_the_tax_periods():
+    import datetime as dt
+
+    from ndh.calibrate import cost_rate
+
+    before = cost_rate(dt.date(2026, 3, 2), 25000.0)
+    after = cost_rate(dt.date(2026, 4, 1), 25000.0)
+    for c in (before, after):
+        assert c["c"] == pytest.approx(sum(v for k, v in c.items() if k != "c"))
+    assert after["stt"] == pytest.approx(0.05 / 100 / 2)  # 0.05% on sells, averaged over sides
+    assert after["c"] - before["c"] == pytest.approx((0.05 - 0.02) / 100 / 2)
+    assert 1e-4 < before["c"] < 3.5e-4  # inside the paper's cost grid
+
+
+def test_half_spread_shrinks_as_the_index_rises():
+    import datetime as dt
+
+    from ndh.calibrate import cost_rate
+
+    day = dt.date(2018, 6, 1)
+    assert cost_rate(day, 5000.0)["half_spread"] == pytest.approx(
+        2 * cost_rate(day, 10000.0)["half_spread"]
+    )
+
+
+def test_sigma_range_gives_each_path_its_own_volatility(tmp_path):
+    import torch
+
+    from ndh.market import make_time_grid
+    from ndh.options import OptionSpec
+    from ndh.train import MarketSetup, simulate_wealth
+
+    path = tmp_path / "range.yaml"
+    path.write_text(
+        f"base: {(ROOT / 'configs/base.yaml').as_posix()}\n"
+        "market:\n  maturity_days: 21\n  days_per_year: 252\n  sigma: [0.08, 0.24]\n"
+        "costs:\n  values: [0.0, 0.00015]\n"
+        "training:\n  n_paths: 400\n  n_iterations: 2\n  n_eval: 2\nseeds: [0]\n"
+    )
+    cfg = load_config(path)
+    assert cost_grid(cfg) == [0.0, 0.00015]
+    res = run_one(cfg, "european", "band", 0.00015, seed=0)
+    assert res.row["sigma"] == "[0.08, 0.24]" and math.isfinite(res.row["loss"])
+
+    # per-path sigma: the spread of terminal log prices grows with that path's sigma
+    from ndh.market import simulate_gbm
+
+    grid = make_time_grid(21, 252)
+    sig = torch.cat([torch.full((20000,), 0.08), torch.full((20000,), 0.24)])
+    s = simulate_gbm(
+        40000, sig, grid, generator=torch.Generator().manual_seed(0), dtype=torch.float64
+    )
+    low, high = s[:20000, -1].log().std(), s[20000:, -1].log().std()
+    assert (high / low).item() == pytest.approx(3.0, rel=0.05)
+    setup = MarketSetup(OptionSpec("lookback", 1.03), grid, (0.08, 0.24), 1e-4)
+    from ndh.hedgers import NoTransactionBandHedger
+
+    w = simulate_wealth(
+        NoTransactionBandHedger(setup.option), setup, 300, torch.Generator().manual_seed(1)
+    )
+    assert w.shape == (300,) and torch.isfinite(w).all()

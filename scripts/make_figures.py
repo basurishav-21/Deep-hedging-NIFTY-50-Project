@@ -82,8 +82,17 @@ def p_zero(summary: pd.DataFrame, option: str) -> float:
     return float(row["price"].iloc[0]) if len(row) else float("nan")
 
 
-def figure_utility_and_spread(summary, option, path, title_prefix):
+def figure_utility_and_spread(summary, option, path, title_prefix, marks=()):
     fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4.2))
+    for i, c in enumerate(marks):  # NIFTY's real cost in each tax period (Phase 9)
+        for ax in (a, b):
+            ax.axvline(
+                c,
+                color="#9c9c9c",
+                linewidth=1,
+                linestyle=":",
+                label="NIFTY cost periods" if i == 0 and ax is a else None,
+            )
     p0 = p_zero(summary, option)
     for method, st in STYLE.items():
         s = summary[(summary.option == option) & (summary.method == method) & (summary.cost > 0)]
@@ -282,8 +291,13 @@ def main() -> None:
         else []
     )
 
-    figure_utility_and_spread(summary, "european", out / "fig2_european.png", "European option")
-    figure_utility_and_spread(summary, "lookback", out / "fig5_lookback.png", "Lookback option")
+    marks = cfg.get("nifty_costs", [])
+    figure_utility_and_spread(
+        summary, "european", out / "fig2_european.png", "European option", marks
+    )
+    figure_utility_and_spread(
+        summary, "lookback", out / "fig5_lookback.png", "Lookback option", marks
+    )
     lr = cfg["training"]["lr"]
     figure_learning(histories, "european", costs, out / "fig4_european.png", "European", lr)
     figure_learning(histories, "lookback", costs, out / "fig6_lookback.png", "Lookback", lr)

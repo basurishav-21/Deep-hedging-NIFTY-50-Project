@@ -77,9 +77,17 @@ def make_time_grid(maturity_days: int, days_per_year: int = 365, mode: str = "pa
 # --------------------------------------------------------------------------------------
 
 
+def per_path(sigma, like: torch.Tensor):
+    """A float stays a float; a tensor of one volatility per path becomes a column
+    ``(n_paths, 1)`` that broadcasts across time steps."""
+    if isinstance(sigma, torch.Tensor):
+        return sigma.to(like).reshape(-1, 1)
+    return sigma
+
+
 def simulate_gbm(
     n_paths: int,
-    sigma: float,
+    sigma: float | torch.Tensor,
     grid: TimeGrid,
     s0: float = 1.0,
     scheme: str = "exact",
@@ -91,7 +99,8 @@ def simulate_gbm(
 
     Args:
         n_paths: number of Monte Carlo paths.
-        sigma: volatility (the paper uses 0.2).
+        sigma: volatility (the paper uses 0.2), or a tensor with one volatility per path
+            (used to train across NIFTY's historical range of volatility, Phase 9).
         grid: time grid from :func:`make_time_grid`.
         s0: initial price (the paper uses 1).
         scheme: ``"euler"`` applies Eq. (1) literally, S_{i+1} = S_i (1 + sigma Delta W_i).
@@ -108,6 +117,7 @@ def simulate_gbm(
     dt = grid.dt
     z = torch.randn(n_paths, n_steps, generator=generator, dtype=dtype, device=device)
     dw = math.sqrt(dt) * z  # Brownian increments Delta W_{t_i} ~ N(0, dt)
+    sigma = per_path(sigma, dw)
 
     if grid.mode == "authors":
         if scheme != "exact":

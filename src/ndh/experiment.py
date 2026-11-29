@@ -58,8 +58,10 @@ def run_one(
     market, t = cfg["market"], cfg["training"]
     option = OptionSpec(option_kind, STRIKES[option_kind])
     grid = make_time_grid(market["maturity_days"], market["days_per_year"], market["time_grid"])
+    sigma = market["sigma"]
+    sigma = tuple(sigma) if isinstance(sigma, list) else sigma  # [low, high]: sampled per path
     setup = MarketSetup(
-        option, grid, market["sigma"], cost, cfg["risk"]["lam"], market["scheme"], str(device)
+        option, grid, sigma, cost, cfg["risk"]["lam"], market["scheme"], str(device)
     )
     hedger = make_hedger(method, option, cfg, cost).to(device)
     generator = torch.Generator(device=device).manual_seed(seed)
@@ -77,6 +79,7 @@ def run_one(
         "seed": seed,
         "lr": lr,
         "time_grid": market["time_grid"],
+        "sigma": str(market["sigma"]),
         "n_paths": t["n_paths"],
         "n_iterations": t["n_iterations"] if history else 0,
         **result.as_dict(),

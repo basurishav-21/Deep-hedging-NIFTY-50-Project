@@ -18,7 +18,7 @@ from ndh.greeks import (
     european_call_gamma,
     lookback_call_delta_gamma,
 )
-from ndh.market import TimeGrid, european_call_payoff, lookback_call_payoff
+from ndh.market import TimeGrid, european_call_payoff, lookback_call_payoff, per_path
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,7 @@ class OptionSpec:
             return european_call_payoff(prices, self.strike)
         return lookback_call_payoff(prices, self.strike)
 
-    def features(self, prices: torch.Tensor, grid: TimeGrid, sigma: float) -> torch.Tensor:
+    def features(self, prices: torch.Tensor, grid: TimeGrid, sigma) -> torch.Tensor:
         """Network inputs I_t at every decision time t_0, ..., t_{n-1}.
 
         Section 5.1: I_t = {log(S_t / K), T - t, sigma}.
@@ -55,7 +55,7 @@ class OptionSpec:
         s = prices[:, :-1]
         log_moneyness = torch.log(s / self.strike)
         tau = grid.time_to_maturity[:-1].to(prices).expand_as(s)
-        vol = torch.full_like(s, sigma)
+        vol = per_path(sigma, s) * torch.ones_like(s)  # one sigma, or one per path
         columns = [log_moneyness, tau, vol]
         if self.kind == "lookback":
             columns.append(torch.cummax(log_moneyness, dim=1).values)
@@ -64,19 +64,21 @@ class OptionSpec:
     def _running_max(self, prices: torch.Tensor) -> torch.Tensor:
         return torch.cummax(prices, dim=1).values[:, :-1]
 
-    def delta(self, prices: torch.Tensor, grid: TimeGrid, sigma: float) -> torch.Tensor:
+    def delta(self, prices: torch.Tensor, grid: TimeGrid, sigma) -> torch.Tensor:
         """Black-Scholes delta at every decision time, ``(n_paths, n_steps)``."""
         s = prices[:, :-1]
         tau = grid.time_to_maturity[:-1].to(prices)
+        sigma = per_path(sigma, s)
         if self.kind == "european":
             return european_call_delta(s, tau, sigma, self.strike)
         delta, _ = lookback_call_delta_gamma(s, self._running_max(prices), tau, sigma, self.strike)
         return delta
 
-    def gamma(self, prices: torch.Tensor, grid: TimeGrid, sigma: float) -> torch.Tensor:
+    def gamma(self, prices: torch.Tensor, grid: TimeGrid, sigma) -> torch.Tensor:
         """Black-Scholes gamma at every decision time, ``(n_paths, n_steps)``."""
         s = prices[:, :-1]
         tau = grid.time_to_maturity[:-1].to(prices)
+        sigma = per_path(sigma, s)
         if self.kind == "european":
             return european_call_gamma(s, tau, sigma, self.strike)
         _, gamma = lookback_call_delta_gamma(s, self._running_max(prices), tau, sigma, self.strike)
