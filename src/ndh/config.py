@@ -9,6 +9,7 @@ small, readable diff.
 from __future__ import annotations
 
 import copy
+import math
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,18 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
         else:
             merged[key] = copy.deepcopy(value)
     return merged
+
+
+def cost_grid(cfg: dict[str, Any]) -> list[float]:
+    """Section 5: c = 0 and c = exp(k) for k = log_min, log_min + log_step, ..., log_max.
+
+    With the paper's settings (-10.00 to -5.00 in steps of 0.25) this gives 22 costs,
+    from 0 and 4.54e-5 up to 6.74e-3, matching the first column of Tables B1-B4.
+    """
+    c = cfg["costs"]
+    n = round((c["log_max"] - c["log_min"]) / c["log_step"]) + 1
+    costs = [math.exp(c["log_min"] + i * c["log_step"]) for i in range(n)]
+    return ([0.0] if c.get("include_zero", True) else []) + costs
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
