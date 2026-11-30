@@ -17,9 +17,11 @@ its equation number. Where the paper leaves a detail out, the choice is written 
 ## Results
 
 <!-- REPORT:HEADLINE:START -->
-- **Replication (paper §5):** pending (Kaggle session 1).
+- **Replication (paper §5):** the band network's loss is at most the feed-forward network's at 21/22 costs (European; verdict: holds); 27/66 cells of Table B2 reproduced within 2 standard errors (not reproduced within error). Details: [docs/08](docs/08-replication.md#5-results).
 - **NIFTY-calibrated simulation:** pending (Kaggle session 2).
 - **Backtest on real NIFTY months:** pending (after Kaggle session 2).
+
+![Replication, European (paper Fig. 2)](results/replication_authors_grid/fig2_european.png)
 <!-- REPORT:HEADLINE:END -->
 
 This block, and every results section in `docs/`, is written by

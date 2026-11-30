@@ -84,8 +84,30 @@ sweep, the resume and every figure. At that size:
 ## 5. Results
 
 <!-- REPORT:REPLICATION:START -->
-*Filled in by `scripts/make_report.py` from `results/replication_authors_grid/` once the Kaggle
-run is unzipped there.*
+Run: 5 seeds per cell, 22 costs, both options (`results/replication_authors_grid`).
+
+| Paper's claim | Rule (fixed in advance) | Result | Verdict |
+| --- | --- | --- | --- |
+| European: band network has the lowest loss (highest utility) | band ≤ feed-forward at ≥ 90% of costs and never worse by > 2 standard errors | lower at 21/22 costs, clearly lower at 21, clearly higher at 0 | holds |
+| Lookback: band network has the lowest loss (highest utility) | band ≤ feed-forward at ≥ 90% of costs and never worse by > 2 standard errors | lower at 21/22 costs, clearly lower at 21, clearly higher at 0 | holds |
+| Numbers match Table B1 (European loss) | ≥ 80% of cells within 2 standard errors | 27/66 cells: No-transaction band network 4/22 (largest gap 0.000098); Feed-forward network 18/22 (largest gap 0.000292); Whalley-Wilmott 5/22 (largest gap 0.000249) | not reproduced within error |
+| Numbers match Table B2 (European price) | ≥ 80% of cells within 2 standard errors | 27/66 cells: No-transaction band network 4/22 (largest gap 0.000096); Feed-forward network 18/22 (largest gap 0.000285); Whalley-Wilmott 5/22 (largest gap 0.000243) | not reproduced within error |
+| European: it learns not to hedge at high cost | band price flat (within 2×10⁻⁵) from some cost on; paper: from about 1.5e-03 | flat from c = 1.17e-03; level 0.022579 (paper 0.022675, drift-free exact 0.022665, with the notebook's drift 0.022608) | holds |
+| Lookback: it learns not to hedge at high cost | band price flat (within 2×10⁻⁵) from some cost on; paper: from about 1.5e-03 | flat from c = 7.10e-04 | holds |
+| European, c = 5.5e-04: band network trains faster | fewer iterations for the 20-iteration average loss to come within 10⁻⁴ of the better network's final loss | band 56, feed-forward 616 | holds |
+| European, c = 6.7e-03: band network trains faster | fewer iterations for the 20-iteration average loss to come within 10⁻⁴ of the better network's final loss | band 83, feed-forward not within 1000 | holds |
+| Lookback, c = 5.5e-04: band network trains faster | fewer iterations for the 20-iteration average loss to come within 10⁻⁴ of the better network's final loss | band 81, feed-forward not within 1000 | holds |
+| Lookback, c = 6.7e-03: band network trains faster | fewer iterations for the 20-iteration average loss to come within 10⁻⁴ of the better network's final loss | band 105, feed-forward not within 1000 | holds |
+| European, No-transaction band network: price spread grows like c^(2/3) | fitted exponent for c ≤ e⁻⁷ within 2/3 ± 0.15 | 0.71 | holds |
+| European, Feed-forward network: price spread grows like c^(2/3) | fitted exponent for c ≤ e⁻⁷ within 2/3 ± 0.15 | 0.69 | holds |
+| European, Whalley-Wilmott: price spread grows like c^(2/3) | fitted exponent for c ≤ e⁻⁷ within 2/3 ± 0.15 | 0.79 | holds |
+
+Every cell, ours against the paper's: `results/replication_authors_grid/comparison.md`. Figures: `results/replication_authors_grid/fig2_european.png` (Fig. 2), `fig3_bands.png` (Fig. 3), `fig4_european.png` (Fig. 4), `fig5_lookback.png` and `fig6_lookback.png` (Figs. 5-6), `figA1_lr*.png` (Fig. A1).
+
+**With and without the notebook's drift (docs/08 section 6.1)**
+
+*Pending: optional Kaggle session 3 (`SESSION = "driftfree"`).*
+
 <!-- REPORT:REPLICATION:END -->
 
 ## 6. Three things the paper doesn't say, found while replicating
@@ -167,6 +189,5 @@ judged on the figures. The run with daily greeks, and this table for all costs, 
 session 2:
 
 <!-- REPORT:LOOKBACK:START -->
-*Filled in by `scripts/make_report.py` from
-`results/lookback_benchmark/lookback_ww_monitoring.csv` once Kaggle session 2 has run.*
+*Pending: Kaggle session 2 (`SESSION = "nifty"`) runs this benchmark.*
 <!-- REPORT:LOOKBACK:END -->

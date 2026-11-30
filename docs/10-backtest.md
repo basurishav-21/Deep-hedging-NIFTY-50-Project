@@ -113,7 +113,7 @@ with the band network's comparisons side by side:
 ## 10.8 Results
 
 <!-- REPORT:BACKTEST:START -->
-*Filled in by `scripts/make_report.py` once the backtest has run.*
+*Pending: after Kaggle session 2, unzip `results.zip` into `results/` and run `python scripts/backtest_nifty.py`, then `python scripts/make_report.py`.*
 <!-- REPORT:BACKTEST:END -->
 
 ## Checks (tests/test_backtest.py)

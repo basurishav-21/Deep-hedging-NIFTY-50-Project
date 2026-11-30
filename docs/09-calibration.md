@@ -98,7 +98,7 @@ lines on the NIFTY simulation plots.
 ## 9.5 Results of the NIFTY-calibrated simulation
 
 <!-- REPORT:NIFTYSIM:START -->
-*Filled in by `scripts/make_report.py` once Kaggle session 2 has run.*
+*Pending: Kaggle session 2 (`SESSION = "nifty"`).*
 <!-- REPORT:NIFTYSIM:END -->
 
 ## Assumptions to remember
