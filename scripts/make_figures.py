@@ -124,6 +124,8 @@ def figure_learning(histories, option, costs, path, title_prefix, lr):
     histories = [h for h in histories if math.isclose(h["lr"], lr)]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
     for ax, ci in zip(axes, [SMALL_COST_INDEX, LARGE_COST_INDEX], strict=True):
+        if ci >= len(costs):  # a shorter cost grid (e.g. a test config): leave the panel empty
+            continue
         c = costs[ci]
         for method in ["band", "feedforward"]:
             runs = [
@@ -161,6 +163,8 @@ def figure_bands(models: Path, cfg: dict, costs, path):
     step = 15  # time to maturity T - t = 15/365 on both grids
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
     for ax, ci in zip(axes, [1, LARGE_COST_INDEX], strict=True):
+        if ci >= len(costs):  # a shorter cost grid (e.g. a test config): leave the panel empty
+            continue
         c = costs[ci]
         files = sorted(models.glob(f"band_european_c{ci:02d}_s0_*.pt"))
         if files:

@@ -10,7 +10,9 @@ and a data-quality report (in results/data/, committed): coverage, source agreem
 old/UDiFF overlap check, lot sizes vs the rules file, and every daily move above 5%.
 
 Rules (documented in docs/01-data.md):
-* trading calendar = days with an NSE F&O file (the exchange's own record of trading days);
+* trading calendar = days with an NSE F&O file or an NSE index-close file (the exchange's own
+  records; NSE's archive misses a few F&O files, e.g. 30 Mar 2021, whose index file exists).
+  Days only Yahoo has are listed for review, not added;
 * NIFTY / VIX close: NSE's index file where it exists, otherwise Yahoo Finance;
 * nothing is deleted automatically: suspicious values are listed for a human to check.
 """
@@ -85,10 +87,13 @@ def build(raw: Path, start: dt.date, end: dt.date) -> tuple[pd.DataFrame, pd.Dat
     raw = Path(raw)
     futures, overlap_old = load_futures(raw)
     futures = futures[(futures["date"] >= start) & (futures["date"] <= end)]
-    calendar = sorted(set(futures["date"]))
+    nse_index = load_nse_index(raw)
+    nse_index = nse_index[(nse_index["date"] >= start) & (nse_index["date"] <= end)]
+    fo_days = set(futures["date"])
+    calendar = sorted(fo_days | set(nse_index["date"]))
 
     daily = pd.DataFrame({"date": calendar})
-    daily = daily.merge(load_nse_index(raw), on="date", how="left")
+    daily = daily.merge(nse_index, on="date", how="left")
     yahoo = {}
     for name in ["nifty", "vix"]:
         path = raw / "yahoo" / f"{name}.csv"
@@ -114,6 +119,7 @@ def build(raw: Path, start: dt.date, end: dt.date) -> tuple[pd.DataFrame, pd.Dat
     daily["log_return"] = np.log(daily["nifty"]).diff()
 
     checks = run_checks(daily, futures, overlap_old, yahoo, calendar)
+    checks["days_without_fo_file"] = [str(d) for d in calendar if d not in fo_days]
     return daily, futures.reset_index(drop=True), checks
 
 
@@ -233,6 +239,7 @@ def write_report(checks: dict, path: Path) -> None:
     ]
     for m in checks["lot_size_mismatches"][:20]:
         lines.append(f"- {m['date']}: NSE file {m['udiff']}, rules file {m['rules']}")
+    no_fo = checks.get("days_without_fo_file", [])
     lines += [
         "",
         "## Other checks",
@@ -241,7 +248,9 @@ def write_report(checks: dict, path: Path) -> None:
         f"{checks['index_file_date_mismatches']}",
         f"- Trading days with no NIFTY close from any source: {len(checks['missing_nifty_days'])} "
         f"{checks['missing_nifty_days'][:10]}",
-        f"- Yahoo rows on days NSE did not trade (ignored): "
+        f"- Trading days with an NSE index file but no F&O file (no futures price that day): "
+        f"{len(no_fo)} {no_fo[:10]}",
+        f"- Days only Yahoo has (no NSE file of either kind; not added, check by hand): "
         f"{len(checks['yahoo_days_not_trading_days'])} "
         f"{checks['yahoo_days_not_trading_days'][:10]}",
         "",

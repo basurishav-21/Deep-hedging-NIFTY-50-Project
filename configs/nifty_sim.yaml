@@ -1,0 +1,19 @@
+# Written by scripts/calibrate_nifty.py from NIFTY data; see results/calibration/.
+base: base.yaml
+experiment:
+  name: nifty_sim
+market:
+  maturity_days: 21
+  days_per_year: 252
+  time_grid: paper
+  sigma: 0.1415
+nifty_costs:
+- 0.00021096
+- 0.00013186
+- 0.0001194
+- 0.00015178
+- 0.00030244
+seeds:
+- 0
+- 1
+- 2

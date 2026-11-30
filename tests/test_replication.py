@@ -182,3 +182,41 @@ def test_sigma_range_gives_each_path_its_own_volatility(tmp_path):
         NoTransactionBandHedger(setup.option), setup, 300, torch.Generator().manual_seed(1)
     )
     assert w.shape == (300,) and torch.isfinite(w).all()
+
+
+# ---------------------------------------------------------------- parallel shards (Kaggle)
+
+
+def test_two_shards_merge_into_the_same_results_as_one_run(tmp_path):
+    cfg = tiny_config(tmp_path)
+
+    def sweep(out, *extra):
+        cmd = [sys.executable, str(ROOT / "scripts/run_sweep.py"), "--config", str(cfg)]
+        cmd += ["--out", str(out), "--options", "european", "--cost-indices", "0,21", *extra]
+        return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, check=True)
+
+    sweep(tmp_path / "one")
+    sweep(tmp_path / "par" / "shard1", "--shard", "1/2")
+    sweep(tmp_path / "par" / "shard2", "--shard", "2/2")
+    merge = [sys.executable, str(ROOT / "scripts/merge_shards.py"), "--into"]
+    merge += [str(tmp_path / "par"), str(tmp_path / "par/shard1"), str(tmp_path / "par/shard2")]
+    subprocess.run(merge, capture_output=True, text=True, cwd=ROOT, check=True)
+    subprocess.run(merge, capture_output=True, text=True, cwd=ROOT, check=True)  # rerun: no dupes
+
+    key = ["option", "method", "cost_index", "seed", "lr"]
+    one = pd.read_csv(tmp_path / "one/results.csv").sort_values(key).reset_index(drop=True)
+    par = pd.read_csv(tmp_path / "par/results.csv").sort_values(key).reset_index(drop=True)
+    assert len(par) == len(one) == 6
+    # each job is fully determined by its seed, whichever shard ran it
+    assert np.allclose(par.loss, one.loss, rtol=0, atol=1e-12)
+    assert len(list((tmp_path / "par/models").glob("*.pt"))) == 4
+    lines = (tmp_path / "par/histories.jsonl").read_text().splitlines()
+    assert len(lines) == 4
+
+
+def test_deadline_stops_before_starting_jobs_that_cannot_finish(tmp_path):
+    cfg, out = tiny_config(tmp_path), tmp_path / "sweep"
+    cmd = [sys.executable, str(ROOT / "scripts/run_sweep.py"), "--config", str(cfg)]
+    cmd += ["--out", str(out), "--options", "european", "--deadline", "1"]  # already passed
+    run = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, check=True)
+    assert "deadline: stopping" in run.stdout and not (out / "results.csv").exists()

@@ -8,6 +8,10 @@ time, so the sweep can stop and restart (on Kaggle: across sessions) without red
         --out results/replication_authors_grid
     python scripts/run_sweep.py --config configs/dev.yaml --out runs/sweep_dev   # quick trial
     python scripts/run_sweep.py ... --shard 1/2      # this machine runs half of the grid
+    python scripts/run_sweep.py ... --deadline 1796020000   # stop starting jobs before then
+
+On Kaggle the notebook runs two shards at once, one per T4 GPU (--device cuda:0 / cuda:1,
+separate --out folders), then joins them with scripts/merge_shards.py.
 
 Also writes <out>/histories.jsonl (training loss per iteration, for Figs 4 and 6) and
 <out>/models/*.pt (trained weights, for the band plots of Fig 3).
@@ -19,6 +23,7 @@ import argparse
 import csv
 import itertools
 import json
+import time
 from pathlib import Path
 
 import torch
@@ -48,7 +53,12 @@ def main() -> None:
     p.add_argument("--cost-indices", help="comma list of positions in the 22-cost grid")
     p.add_argument("--lr", type=float, help="override the learning rate (Appendix A)")
     p.add_argument("--shard", default="1/1", help="k/n: run every n-th job starting at k")
-    p.add_argument("--device", help="override the config's device")
+    p.add_argument("--device", help="override the config's device, e.g. cuda:1")
+    p.add_argument(
+        "--deadline",
+        type=float,
+        help="Unix time; no job is started unless it can finish before then (Kaggle's limit)",
+    )
     args = p.parse_args()
 
     cfg = load_config(args.config)
@@ -73,8 +83,14 @@ def main() -> None:
     print(f"device {device} | {len(jobs)} jobs in this shard, {len(jobs) - len(todo)} already done")
     (out / "config_used.json").write_text(json.dumps({**cfg, "lr_used": lr}, indent=1, default=str))
 
+    longest = 0.0  # slowest job so far, to judge whether the next one fits before the deadline
     for i, (option, method, ci, seed) in enumerate(todo, 1):
+        if args.deadline and time.time() + 1.5 * longest > args.deadline:
+            print(f"deadline: stopping with {len(todo) - i + 1} jobs left (rerun to resume)")
+            break
+        start = time.time()
         res = run_one(cfg, option, method, costs[ci], seed, device, lr)
+        longest = max(longest, time.time() - start)
         row = {"cost_index": ci, **res.row}
         new_file = not results.exists()
         with results.open("a", newline="") as f:

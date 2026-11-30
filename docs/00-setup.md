@@ -62,3 +62,33 @@ One 1,000-iteration run of both networks takes about 44 minutes, and the full pa
 (440 runs) about 160 hours. **Decision:** the laptop runs development and tests with
 `configs/dev.yaml` (5,000 paths, 50 iterations, seconds per run); the full sweeps in Phases 8-10
 run on a Kaggle GPU.
+
+### Measured on Kaggle (30 Nov 2026)
+
+GPU T4 (one of the two is used), PyTorch 2.11 + CUDA 13.0, 50,000 paths, 30 steps:
+
+| Network | Seconds per iteration |
+| --- | --- |
+| Feed-forward | 0.072 |
+| Band network | 0.063 |
+
+One 1,000-iteration run of both networks takes about 2.3 minutes, and the full paper sweep
+(440 trained runs) about 8 hours: it fits in one Kaggle session (12-hour limit), run with
+*Save Version → Save & Run All*. In practice each job took about 77 s (training plus the
+20 evaluation batches), so the 660-job grid would need 11-12 hours on one GPU: too close to the
+limit. The notebook therefore runs **two shards at once, one per T4 GPU** (`--shard 1/2 --device
+cuda:0` and `--shard 2/2 --device cuda:1`), joins them with `scripts/merge_shards.py`, and
+passes `--deadline` so no job starts that cannot finish before 11 h 15 min. The replication then
+takes about 6 hours and the NIFTY runs about 3-4 hours, each in its own session (cell 3:
+`SESSION = "replication"` or `"nifty"`): results do not carry over between Kaggle sessions.
+
+## Troubleshooting log
+
+Problems met while building the project, kept so that others (and future us) can recognise them.
+
+| Date | Symptom | Cause | Fix |
+| --- | --- | --- | --- |
+| 30 Nov 2026 | GitHub Actions (CI) red on commit `a2c5e26` (Phases 1 and 8); tests pass on the laptop | `src/ndh/data/sources.py` imports `requests`, which was only in the `data` extra. The laptop had it installed; CI installs only `.[dev]`, so `tests/test_data.py` failed to import | Added `requests>=2.31` to the `dev` extra in `pyproject.toml` (commit `e188fb8`, CI green). Lesson: CI is a clean machine, so every library a test touches must be listed in `dev` |
+| 30 Nov 2026 | `download_data.py` crashed on 14-May-2012 | NSE wrote some old F&O dates with 2-digit years (`14-May-12`) | `parse_nse_dates` tries several date formats; unreadable files are kept in `unparsed/` and listed in `errors.txt` instead of stopping the download |
+| 30 Nov 2026 | Data report listed 30 Mar 2021 as a "Yahoo row on a day NSE did not trade" | NSE's archive has the index-close file for that day but not the F&O file; the calendar used F&O files only, so a real trading day was dropped | Calendar = days with an NSE F&O file **or** an NSE index file; Yahoo-only days are listed but not added (`docs/01-data.md`) |
+| 30 Nov 2026 | First Kaggle replication run: 96 of 660 jobs after 2 hours | About 77 s per job on one GPU: the full grid would need 11-12 hours, at Kaggle's 12-hour limit (and about 450 model files in the output folder) | Cancelled. Two shards in parallel on the two T4s, a `--deadline` guard, and everything zipped into one output file, `results.zip` |

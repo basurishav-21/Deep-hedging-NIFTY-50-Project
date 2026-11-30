@@ -76,7 +76,8 @@ python scripts/build_data.py
 
 | Rule | Why |
 | --- | --- |
-| **Trading calendar = days with an NSE F&O file** | It's the exchange's own record of when trading happened. Yahoo sometimes has rows on holidays; these are listed and ignored. |
+| **Trading calendar = days with an NSE F&O file or an NSE index-close file** | Both are the exchange's own records of when trading happened. NSE's archive misses a few F&O files (e.g. 30 Mar 2021, whose index file exists), so using either avoids dropping real trading days. On such days there is no futures price; none is invented. Days only Yahoo has (2013-10-09 and the Saturday budget session of 2025-02-01) are listed in the report and left out: one daily step is merged into the next, the prices on every kept day are unaffected. |
+| **Days with no NIFTY close from any source are dropped from the windows** | 7 days in 2010-2012 (before NSE's index files start, Yahoo has gaps), e.g. 2010-11-05 (Diwali Muhurat session). The return across such a day is merged into the next step; 7 of 4,172 days. |
 | **NIFTY close: NSE's index file first, Yahoo otherwise** | Official source first, independent backup for the early years |
 | **Every source compared on every shared day** | NSE vs Yahoo, and NSE vs the spot price inside NSE's futures file. The report gives how many days agree within 0.01%, plus the largest gap and its date. |
 | **Old vs new F&O format compared on 5 Jul 2024** | Proves the two parsers agree |

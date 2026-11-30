@@ -258,6 +258,8 @@ def test_build_uses_nse_first_checks_overlap_and_lot_sizes(tmp_path):
         raw / "fo_udiff" / "2024-07-05.csv", index=False
     )
     (raw / "index_close" / "2024-07-05.csv").write_bytes(index_file("05-07-2024", 24323.85, 12.7))
+    # 8 Jul: NSE's archive has the index file but not the F&O file; still a trading day
+    (raw / "index_close" / "2024-07-08.csv").write_bytes(index_file("08-07-2024", 24320.55, 13.0))
     yahoo = (
         "Price,Adj Close,Close\nTicker,^NSEI,^NSEI\nDate,,\n"
         "2024-07-04,24302.15,24302.15\n2024-07-05,24323.85,24323.85\n2024-07-06,1,1\n"
@@ -266,12 +268,15 @@ def test_build_uses_nse_first_checks_overlap_and_lot_sizes(tmp_path):
     (raw / "yahoo" / "vix.csv").write_text(yahoo.replace("^NSEI", "^INDIAVIX"))
 
     daily, futures, checks = build(raw, D(2024, 1, 1), D(2024, 12, 31))
-    assert list(daily["date"]) == [D(2024, 7, 4), D(2024, 7, 5)]  # calendar = F&O file days
-    assert list(daily["nifty_source"]) == ["yahoo", "nse"]
+    # calendar = days with an F&O file or an NSE index file
+    assert list(daily["date"]) == [D(2024, 7, 4), D(2024, 7, 5), D(2024, 7, 8)]
+    assert list(daily["nifty_source"]) == ["yahoo", "nse", "nse"]
+    assert checks["days_without_fo_file"] == ["2024-07-08"]
+    assert pd.isna(daily["front_future"].iloc[-1])  # no futures price is invented
     assert checks["old_vs_udiff_overlap"]["max_abs_difference"] == 0.0
     assert checks["nse_vs_yahoo_nifty"]["agree_within_0.01pct"] == 1
     assert checks["lot_size_days_checked"] == 1 and checks["lot_size_mismatches"] == []
-    assert checks["yahoo_days_not_trading_days"] == []  # 2024-07-06 is outside the calendar range
+    assert checks["yahoo_days_not_trading_days"] == ["2024-07-06"]  # Yahoo only: listed, not added
     assert len(futures) == 2  # the overlap day is counted once
 
 
