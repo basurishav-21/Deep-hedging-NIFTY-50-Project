@@ -180,7 +180,9 @@ def write_spread_evidence(out: Path, periods: list[dict]) -> None:
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for p in periods:
-        inside = (month_start >= pd.Timestamp(p["from"])) & (month_start <= pd.Timestamp(p["to"]))
+        # a month belongs to the period it starts in (periods begin on a month's first trading day)
+        first = pd.Timestamp(p["from"]).to_period("M").to_timestamp()
+        inside = (month_start >= first) & (month_start <= pd.Timestamp(p["to"]))
         m = months[inside]
         lines.append(
             f"| {p['from']} to {p['to']} | {len(m)} | {p['tick']:.2f} | "

@@ -40,7 +40,7 @@ mechanically.
 | The band network learns not to hedge at high costs (Fig. 3, Table B1) | Its price stops changing (within 2×10⁻⁵) beyond some cost | Shows it finds the "do nothing" strategy on its own |
 | It trains faster (Fig. 4) | Fewer iterations for its 20-iteration average loss to come within 10⁻⁴ of the better network's final loss | The paper's efficiency claim |
 | Price spread grows like c^(2/3) (§5.1) | Fitted exponent within 2/3 ± 0.15 for small costs | Agreement with the Whalley–Wilmott theory |
-| On real NIFTY months, the band network is less risky than each benchmark | 95% paired bootstrap interval of the risk difference | **Below zero**: clearly less risky. **Contains zero**: no clear difference over 16 years of data. **Above zero**: clearly more risky |
+| On real NIFTY months, the band network is less risky than each benchmark | 95% paired bootstrap interval of the risk difference | **Below zero**: clearly less risky. **Contains zero**: no clear difference over nearly 17 years of data. **Above zero**: clearly more risky |
 
 ## What we found about the paper
 

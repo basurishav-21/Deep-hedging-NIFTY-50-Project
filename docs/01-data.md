@@ -1,6 +1,6 @@
 # Phase 1: The NIFTY data pipeline
 
-**What this phase does:** gathers 17 years of real NIFTY 50 data, checks it against independent
+**What this phase does:** gathers nearly 17 years (Jan 2010 to Nov 2026) of real NIFTY 50 data, checks it against independent
 sources, and cuts it into one-month windows for the backtest. The paper itself uses no real data;
 this phase supplies the NIFTY inputs for Phases 9–10.
 Code: `src/ndh/data/`, `scripts/probe_sources.py`, `scripts/download_data.py`,
@@ -77,7 +77,7 @@ python scripts/build_data.py
 | Rule | Why |
 | --- | --- |
 | **Trading calendar = days with an NSE F&O file or an NSE index-close file** | Both are the exchange's own records of when trading happened. NSE's archive misses a few F&O files (e.g. 30 Mar 2021, whose index file exists), so using either avoids dropping real trading days. On such days there is no futures price; none is invented. Days only Yahoo has (2013-10-09 and the Saturday budget session of 2025-02-01) are listed in the report and left out: one daily step is merged into the next, the prices on every kept day are unaffected. |
-| **Days with no NIFTY close from any source are dropped from the windows** | 7 days in 2010-2012 (before NSE's index files start, Yahoo has gaps), e.g. 2010-11-05 (Diwali Muhurat session). The return across such a day is merged into the next step; 7 of 4,172 days. |
+| **Days with no NIFTY close from any source are dropped from the windows** | 7 days in 2010-2012 (before NSE's index files start, Yahoo has gaps), e.g. 2010-11-05 (Diwali Muhurat session). The return across such a day is merged into the next step; 7 of 4,173 days. |
 | **NIFTY close: NSE's index file first, Yahoo otherwise** | Official source first, independent backup for the early years |
 | **Every source compared on every shared day** | NSE vs Yahoo, and NSE vs the spot price inside NSE's futures file. The report gives how many days agree within 0.01%, plus the largest gap and its date. |
 | **Old vs new F&O format compared on 5 Jul 2024** | Proves the two parsers agree |
@@ -101,7 +101,7 @@ about 195 in total. Each window has:
 **Assumption:** the 63-day look-back for σ is our choice; the paper has no real data. Phase 9
 compares it with VIX.
 
-## What the tests prove (30 tests)
+## What the tests prove (33 tests)
 
 - Every tax period and lot size is looked up correctly on dates either side of each change, and
   every rule has a source.

@@ -24,7 +24,8 @@ Outputs:
 ## 9.1 Time grid
 
 NIFTY trades about 252 days a year, so a one-month option is **21 trading days, Δt = 1/252**
-(the paper uses 30 calendar days, Δt = 1/365). Only weekdays with an F&O file count as trading days.
+(the paper uses 30 calendar days, Δt = 1/365). A trading day is a day with an NSE F&O file or an
+NSE index-close file (docs/01-data.md).
 
 ## 9.2 Volatility σ (Eq. 1)
 
@@ -82,7 +83,13 @@ split history into **cost periods**, and each period gets its own c:
 | Oct 2024 - Mar 2026 | 1.34e-4 | 1.52e-4 |
 | Apr 2026 onwards | 2.84e-4 | 3.02e-4 |
 
-Taxes dominate: the spread matters most in the early years, when the index level was low. All
+Taxes dominate: the spread matters most in the early years, when the index level was low.
+
+Each period's c is computed at its middle day and median level, and the networks are trained at
+that c. Each backtest window is then charged its own c, from its own start date and level. So
+within a period the two differ slightly. The largest case: from October 2024 to 14 April 2025 the
+tick was still 0.05, so those windows pay about 1.326e-4 while the period's networks were
+trained at 1.336e-4 (the 0.10 tick of the period's middle). The difference is under 1% of c. All
 of these sit inside the paper's grid (4.5e-5 to 6.7e-3); the base costs are marked as vertical
 lines on the NIFTY simulation plots.
 
