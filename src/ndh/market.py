@@ -30,7 +30,7 @@ class TimeGrid:
             "time to maturity" input T - t_i that the hedging networks receive.
         dt: step length in years.
         maturity: T in years.
-        mode: ``"paper"`` or ``"authors"`` (see :func:`make_time_grid`).
+        mode: ``"paper"``, ``"authors"`` or ``"authors_driftfree"`` (see :func:`make_time_grid`).
     """
 
     times: torch.Tensor
@@ -59,12 +59,16 @@ def make_time_grid(maturity_days: int, days_per_year: int = 365, mode: str = "pa
     0, 1/365, ..., 28/365 while T stays 30/365. This is why the paper's p(0) = 0.022101
     equals the Black-Scholes price for 28 days. Use it only to compare with the paper's
     tables (decision recorded in docs/02-market.md).
+
+    ``mode="authors_driftfree"``: the same 28 steps and time labels, but prices simulated
+    without the notebook's drift (E[S_T] = 1, as Eq. 1 says). The paper's tables appear to
+    come from this version (docs/08-replication.md, section 6.1).
     """
     dt = 1.0 / days_per_year
     maturity = maturity_days / days_per_year
     if mode == "paper":
         n_points = maturity_days + 1
-    elif mode == "authors":
+    elif mode in {"authors", "authors_driftfree"}:
         n_points = int(maturity / dt)  # deliberately reproduces the floating-point truncation
     else:
         raise ValueError(f"unknown time grid mode: {mode!r}")

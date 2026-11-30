@@ -7,6 +7,9 @@
 
       c = STT_sell / 2 + stamp_buy / 2 + (exchange + SEBI) * (1 + GST) + half_spread
 
+  The half spread has two cases (ndh.spread.half_spread_points): "base", half a tick, the
+  smallest possible; and "stress", 0.5 index points. Every NIFTY result is reported for both.
+
   The paper charges the same rate on buys and sells (Eq. 2), so taxes levied on one side
   only (STT on sells, stamp duty on buys) are averaged over the two sides. The flat
   brokerage per order (about Rs 20) is not proportional to the traded value, so it falls
@@ -20,18 +23,23 @@ import datetime as dt
 import numpy as np
 
 from ndh.data.rules import load_rules, rule_on
-
-HALF_SPREAD_POINTS = 0.5  # assumed half bid-ask spread of front-month NIFTY futures, index points
+from ndh.spread import half_spread_points as case_half_spread
 
 
 def cost_rate(
     day: dt.date,
     level: float,
     rules: dict | None = None,
-    half_spread_points: float = HALF_SPREAD_POINTS,
+    spread_case: str = "base",
+    half_spread_points: float | None = None,
 ) -> dict[str, float]:
-    """The cost rate c (a fraction, as in Eq. 2) on ``day`` at NIFTY ``level``, with its parts."""
+    """The cost rate c (a fraction, as in Eq. 2) on ``day`` at NIFTY ``level``, with its parts.
+
+    The half spread comes from ``spread_case`` unless ``half_spread_points`` gives it directly.
+    """
     rules = rules or load_rules()
+    if half_spread_points is None:
+        half_spread_points = case_half_spread(day, level, spread_case)
     pct = {
         "stt": rule_on(rules, "stt_futures_sell", day) / 2,
         "stamp": rule_on(rules, "stamp_duty_futures_buy", day) / 2,

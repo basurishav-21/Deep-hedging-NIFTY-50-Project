@@ -72,8 +72,8 @@ GPU T4 (one of the two is used), PyTorch 2.11 + CUDA 13.0, 50,000 paths, 30 step
 | Feed-forward | 0.072 |
 | Band network | 0.063 |
 
-One 1,000-iteration run of both networks takes about 2.3 minutes, and the full paper sweep
-(440 trained runs) about 8 hours: it fits in one Kaggle session (12-hour limit), run with
+One 1,000-iteration run of both networks takes about 2.3 minutes, so the full paper sweep
+(440 trained runs) was estimated at about 8 hours, within one Kaggle session (12-hour limit), run with
 *Save Version → Save & Run All*. In practice each job took about 77 s (training plus the
 20 evaluation batches), so the 660-job grid would need 11-12 hours on one GPU: too close to the
 limit. The notebook therefore runs **two shards at once, one per T4 GPU** (`--shard 1/2 --device
@@ -92,3 +92,4 @@ Problems met while building the project, kept so that others (and future us) can
 | 30 Nov 2026 | `download_data.py` crashed on 14-May-2012 | NSE wrote some old F&O dates with 2-digit years (`14-May-12`) | `parse_nse_dates` tries several date formats; unreadable files are kept in `unparsed/` and listed in `errors.txt` instead of stopping the download |
 | 30 Nov 2026 | Data report listed 30 Mar 2021 as a "Yahoo row on a day NSE did not trade" | NSE's archive has the index-close file for that day but not the F&O file; the calendar used F&O files only, so a real trading day was dropped | Calendar = days with an NSE F&O file **or** an NSE index file; Yahoo-only days are listed but not added (`docs/01-data.md`) |
 | 30 Nov 2026 | First Kaggle replication run: 96 of 660 jobs after 2 hours | About 77 s per job on one GPU: the full grid would need 11-12 hours, at Kaggle's 12-hour limit (and about 450 model files in the output folder) | Cancelled. Two shards in parallel on the two T4s, a `--deadline` guard, and everything zipped into one output file, `results.zip` |
+| 30 Nov 2026 | docs/09 called the 0.5-point half spread "one tick on each side" | Wrong: a NIFTY futures tick is 0.05 points (0.10 from April 2025 above 15,000), so 0.5 points is 5-10 ticks | Spread re-examined: daily-data estimators fail on NIFTY, so base = half a tick, stress = 0.5 points, both run (docs/09) |

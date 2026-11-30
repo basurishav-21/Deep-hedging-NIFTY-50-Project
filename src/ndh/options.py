@@ -25,10 +25,17 @@ from ndh.market import TimeGrid, european_call_payoff, lookback_call_payoff, per
 class OptionSpec:
     kind: str  # "european" | "lookback"
     strike: float
+    # lookback greeks: "continuous" (the paper, pfhedge) or "daily" (BGK-corrected, Phase 8)
+    monitoring: str = "continuous"
 
     def __post_init__(self) -> None:
         if self.kind not in {"european", "lookback"}:
             raise ValueError(f"unknown option kind: {self.kind!r}")
+        if self.monitoring not in {"continuous", "daily"}:
+            raise ValueError(f"unknown monitoring: {self.monitoring!r}")
+
+    def _monitoring_dt(self, grid: TimeGrid) -> float | None:
+        return grid.dt if self.monitoring == "daily" else None
 
     @classmethod
     def from_config(cls, cfg: dict) -> OptionSpec:
@@ -71,7 +78,9 @@ class OptionSpec:
         sigma = per_path(sigma, s)
         if self.kind == "european":
             return european_call_delta(s, tau, sigma, self.strike)
-        delta, _ = lookback_call_delta_gamma(s, self._running_max(prices), tau, sigma, self.strike)
+        delta, _ = lookback_call_delta_gamma(
+            s, self._running_max(prices), tau, sigma, self.strike, self._monitoring_dt(grid)
+        )
         return delta
 
     def gamma(self, prices: torch.Tensor, grid: TimeGrid, sigma) -> torch.Tensor:
@@ -81,5 +90,7 @@ class OptionSpec:
         sigma = per_path(sigma, s)
         if self.kind == "european":
             return european_call_gamma(s, tau, sigma, self.strike)
-        _, gamma = lookback_call_delta_gamma(s, self._running_max(prices), tau, sigma, self.strike)
+        _, gamma = lookback_call_delta_gamma(
+            s, self._running_max(prices), tau, sigma, self.strike, self._monitoring_dt(grid)
+        )
         return gamma

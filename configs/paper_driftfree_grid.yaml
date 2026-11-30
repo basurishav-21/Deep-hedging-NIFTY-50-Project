@@ -1,0 +1,10 @@
+# The authors' 28-step grid without their notebook's drift (docs/08-replication.md, section 6.1).
+# Same steps, time labels, costs and seeds as paper_authors_grid.yaml; prices follow Eq. 1
+# exactly (expected final price 1). Kaggle session 3 ("driftfree") runs it for comparison.
+base: base.yaml
+
+experiment:
+  name: replication_driftfree_grid
+
+market:
+  time_grid: authors_driftfree

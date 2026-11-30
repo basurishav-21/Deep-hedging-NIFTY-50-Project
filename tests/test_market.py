@@ -166,3 +166,27 @@ def test_payoffs_match_pfhedge_reference():
     s = simulate_gbm(1000, SIGMA, grid, generator=gen(8))
     assert torch.allclose(european_call_payoff(s, 1.0), F.european_payoff(s, strike=1.0))
     assert torch.allclose(lookback_call_payoff(s, 1.03), F.lookback_payoff(s, strike=1.03))
+
+
+def test_driftfree_authors_grid_removes_exactly_the_notebook_drift():
+    """docs/08 section 6.1: same draws, same 28 steps; only the drift term differs."""
+    import math
+
+    import torch
+
+    from ndh.market import make_time_grid, simulate_gbm
+
+    sigma = 0.2
+    paths = {}
+    for mode in ["authors", "authors_driftfree"]:
+        grid = make_time_grid(30, 365, mode)
+        assert grid.n_steps == 28
+        gen = torch.Generator().manual_seed(7)
+        paths[mode] = simulate_gbm(1000, sigma, grid, generator=gen, dtype=torch.float64)
+    ratio = paths["authors"][:, -1] / paths["authors_driftfree"][:, -1]
+    expected = math.exp(-0.5 * sigma**2 * (30 - 28) / 365)  # = 0.99989
+    assert torch.allclose(ratio, torch.full_like(ratio, expected), rtol=0, atol=1e-12)
+    assert torch.equal(
+        make_time_grid(30, 365, "authors").time_to_maturity,
+        make_time_grid(30, 365, "authors_driftfree").time_to_maturity,
+    )

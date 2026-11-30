@@ -22,7 +22,9 @@ seconds.
 
 **Which time grid.** The paper's tables come from the authors' 28-step grid (Phase 2), so the
 **main run uses `configs/paper_authors_grid.yaml`**: that's the version whose numbers can be
-compared digit for digit. The paper's stated 30-step grid is an optional second run.
+compared digit for digit. It also copies the authors' notebook's slight drift (section 6.1).
+`configs/paper_driftfree_grid.yaml` is the same grid without that drift: a second, optional run
+(Kaggle session 3) for the side-by-side comparison.
 
 ## 2. Running it
 
@@ -34,12 +36,16 @@ On the laptop the full grid would take about 160 hours, so it runs on a free **K
 3. Give it the code. The easiest way is a **GitHub token**: on github.com go to Settings →
    Developer settings → Fine-grained tokens, with read access to this repository only. Then in
    Kaggle, **Add-ons → Secrets → add `GITHUB_TOKEN`**.
-4. **Save Version → Save & Run All (Commit).** It runs in the background, even with the laptop off.
-5. When it finishes, open the version's **Output** tab and download `results.zip`. Unzip it into
-   the project's `results/` folder and commit.
+4. In cell 3 pick the session: `"replication"` (this phase, about 6 hours on two T4 GPUs),
+   `"nifty"` (Phases 9-10, about 3.5 hours) or `"driftfree"` (section 6.1, about 6 hours).
+5. **Save Version → Save & Run All (Commit).** It runs in the background, even with the laptop off.
+6. When it finishes, open the version's **Output** tab and download `results.zip`. Unzip it into
+   the project's `results/` folder, run `python scripts/make_report.py`, and commit.
 
 The sweep is **resumable**: each finished job is written to `results.csv` straight away, and a
-rerun skips it. `--shard k/n` splits the grid across several sessions or machines.
+rerun skips it. On Kaggle the notebook runs two shards at once, one per GPU (`--shard 1/2` and
+`--shard 2/2`), joins them with `scripts/merge_shards.py`, and stops starting jobs before
+Kaggle's 12-hour limit (`--deadline`).
 
 ## 3. What gets compared (`make_figures.py`)
 
@@ -77,4 +83,90 @@ sweep, the resume and every figure. At that size:
 
 ## 5. Results
 
-*To be filled in from the Kaggle run.*
+<!-- REPORT:REPLICATION:START -->
+*Filled in by `scripts/make_report.py` from `results/replication_authors_grid/` once the Kaggle
+run is unzipped there.*
+<!-- REPORT:REPLICATION:END -->
+
+## 6. Three things the paper doesn't say, found while replicating
+
+### 6.1 The authors' notebook drifts; the paper's tables seem not to
+
+Eq. 1 has no drift, so the expected final price is exactly 1. The authors' public notebook
+builds prices as exp(σW − σ²t/2) with W summed over 28 steps but t running to 30 days. The
+expected final price is then exp(−σ² × 2/365 / 2) = 0.99989: a small downward drift. Our
+"authors" grid copies this so as to match their code.
+
+The paper's own numbers point the other way. At high costs the band network learns not to hedge
+at all (Table B1 repeats one value from c ≈ 1.5×10⁻³), so its price there is just the risk of the
+bare option. That value can be computed exactly (numerical integration):
+
+| Simulation | Price of not hedging (λ = 1) |
+| --- | --- |
+| Paper, Table B2 (mean ± sd over 5 seeds) | 0.022675 ± 0.000032 |
+| 28 steps, drift-free | 0.022665 |
+| 28 steps, the notebook's drift (our main run) | 0.022608 |
+
+The paper sits on the drift-free value, about 4.7 standard errors from the notebook's. So the
+tables were most likely made with a drift-free simulation, and the public notebook is a later or
+different version. The effect on our numbers is small (prices up to about 1×10⁻⁴ lower at high
+costs, nothing at zero cost), and every method meets the same prices, so the comparisons between
+methods are unaffected. `configs/paper_driftfree_grid.yaml` reruns the grid without the drift
+(Kaggle session 3); the report sets both runs side by side when that run exists.
+
+### 6.2 The paper's Whalley–Wilmott numbers use a narrower band than its Eq. 20
+
+Phase 7 found our Whalley–Wilmott losses below Table B1 at high costs. Testing the possible
+causes (30 Nov, 3 seeds × 20 batches of 50,000 paths each; difference = ours − paper, in 10⁻⁶):
+
+| Cost c | Paper sd | Notebook drift, Eq. 20 | Drift-free, Eq. 20 | Drift-free, band × 0.874 |
+| --- | --- | --- | --- | --- |
+| 5.5×10⁻⁴ | 14 | −28 | −11 | −3 |
+| 1.9×10⁻³ | 23 | −83 | −48 | +12 |
+| 4.1×10⁻³ | 29 | −148 | −104 | −2 |
+| 6.7×10⁻³ | 33 | −229 | −180 | −35 |
+
+The drift explains about a quarter of the gap. The rest disappears, at every cost tested, if the
+band is narrower by the factor (2/3)^(1/3) = 0.874. That is Eq. 20 without its 3/2:
+(c S Γ² / λ)^(1/3) instead of (3 c S Γ² / (2λ))^(1/3), or equivalently Eq. 20 with λ = 1.5.
+Narrower and wider bands both move away from the paper (at c = 1.9×10⁻³ and 6.7×10⁻³: factor 0.75
+gives +98 and +185, factor 1.26 gives −94 and −362).
+
+So the paper's benchmark column was most likely computed with that narrower band. Eq. 20 as
+printed is the theory (Whalley and Wilmott 1997), so our code keeps it; with it, Whalley–Wilmott
+does slightly *better* than the paper reports at high costs. This leaves the paper's main claim,
+band network against feed-forward network, untouched: both networks are trained and scored the
+same way.
+
+### 6.3 The lookback's greeks assume continuous monitoring
+
+The lookback pays the maximum of the daily prices, but the paper's "numerically computed"
+Black–Scholes delta and gamma most likely come from the continuous-monitoring formula, as in the
+authors' library. That formula overvalues the daily lookback by 13–17% (docs/04-pricing.md). We
+now also have daily-monitoring greeks (Broadie–Glasserman–Kou correction,
+`ndh.greeks.lookback_call_price_daily`): on 400,000 simulated paths, the corrected value is
+within 1.0-1.3% of the true daily value (continuous formula: 13-17% too high). `scripts/lookback_benchmark.py` runs Whalley–Wilmott
+for the lookback both ways against Table B4.
+
+A first full-size run with the continuous greeks (all 22 costs, 5 seeds × 20 batches of 50,000
+paths, on CPU, 30 Nov) already shows the pattern of section 6.2, much amplified:
+
+| Cost c | Paper (Table B4) | Ours, continuous greeks | Ours − paper (10⁻⁶) |
+| --- | --- | --- | --- |
+| 0 | 0.018053 | 0.018067 | +14 |
+| 7.5×10⁻⁵ | 0.018170 | 0.018153 | −17 |
+| 5.5×10⁻⁴ | 0.018547 | 0.018366 | −181 |
+| 1.5×10⁻³ | 0.018964 | 0.018434 | −530 |
+| 6.7×10⁻³ | 0.020775 | 0.018347 | −2,428 |
+
+At low costs we match. As costs rise our band widens until, from c ≈ 4×10⁻³ (identical prices
+from there on), it never trades, and our price settles at the price of not hedging (0.01835). The paper's column keeps rising to 0.020775, above
+that: its Whalley–Wilmott keeps trading and pays for it, as a narrower band would (section 6.2).
+Table B4's band-network column is already known to disagree with Figure 5, so the lookback is
+judged on the figures. The run with daily greeks, and this table for all costs, come from Kaggle
+session 2:
+
+<!-- REPORT:LOOKBACK:START -->
+*Filled in by `scripts/make_report.py` from
+`results/lookback_benchmark/lookback_ww_monitoring.csv` once Kaggle session 2 has run.*
+<!-- REPORT:LOOKBACK:END -->

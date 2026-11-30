@@ -8,6 +8,12 @@ market:
   time_grid: paper
   sigma: 0.1415
 nifty_costs:
+- 0.00012322
+- 8.601e-05
+- 9.726e-05
+- 0.00013361
+- 0.00028368
+nifty_costs_stress:
 - 0.00021096
 - 0.00013186
 - 0.0001194

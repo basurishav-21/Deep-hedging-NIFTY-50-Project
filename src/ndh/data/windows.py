@@ -56,6 +56,7 @@ def build_windows(
             {
                 "start": day,
                 "end": daily.loc[start + length, "date"],
+                "dates": list(daily.loc[start : start + length, "date"]),
                 "prices": prices / prices[0],
                 "level": float(prices[0]),
                 "sigma": realised_vol(past),

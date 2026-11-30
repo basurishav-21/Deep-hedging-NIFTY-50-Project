@@ -97,17 +97,47 @@ def lookback_call_price(s, running_max, tau, sigma, strike: float = 1.03) -> tor
     return locked_in + call_on_level + max_premium
 
 
-def lookback_call_delta_gamma(
-    s, running_max, tau, sigma, strike: float = 1.03
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Delta and gamma of :func:`lookback_call_price` with respect to S (M held fixed).
+BGK_BETA = 0.5826  # Broadie, Glasserman and Kou (1997): -zeta(1/2) / sqrt(2 pi)
 
+
+def lookback_call_price_daily(
+    s, running_max, tau, sigma, strike: float = 1.03, dt: float = 1 / 365
+) -> torch.Tensor:
+    """Fixed-strike lookback call when the maximum is taken over prices ``dt`` apart.
+
+    Broadie, Glasserman and Kou (1997, 1999): a maximum checked at discrete times is, to
+    first order, the continuous maximum shifted down by the factor exp(-a), with
+    a = 0.5826 sigma sqrt(dt). For the payoff (max - K)^+ with the part M already observed
+    (and exact), (max(M, e^-a X) - K)^+ = e^-a (max(M e^a, X) - K e^a)^+, so
+
+        V_daily(S, M, K) = e^-a V(S, M e^a, K e^a)
+
+    with V the continuous-monitoring formula. Used for the lookback benchmark "both ways"
+    (Phase 8); the networks keep the continuous delta, as in the paper and pfhedge.
+    """
+    s = torch.as_tensor(s)
+    a = BGK_BETA * torch.as_tensor(sigma, dtype=s.dtype) * math.sqrt(dt)
+    shift = torch.exp(a)
+    m = torch.as_tensor(running_max, dtype=s.dtype)
+    return lookback_call_price(s, m * shift, tau, sigma, strike * shift) / shift
+
+
+def lookback_call_delta_gamma(
+    s, running_max, tau, sigma, strike: float = 1.03, monitoring_dt: float | None = None
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Delta and gamma of the lookback price with respect to S (M held fixed).
+
+    ``monitoring_dt`` None: the continuous-monitoring formula; a step length: the daily
+    (discretely monitored) price of :func:`lookback_call_price_daily`.
     Computed by automatic differentiation of the exact formula, so they are exact to
     floating-point precision. Returned tensors carry no gradient history.
     """
     with torch.enable_grad():
         s_ = torch.as_tensor(s).detach().clone().requires_grad_(True)
-        price = lookback_call_price(s_, running_max, tau, sigma, strike)
+        if monitoring_dt is None:
+            price = lookback_call_price(s_, running_max, tau, sigma, strike)
+        else:
+            price = lookback_call_price_daily(s_, running_max, tau, sigma, strike, monitoring_dt)
         (delta,) = torch.autograd.grad(price.sum(), s_, create_graph=True)
         (gamma,) = torch.autograd.grad(delta.sum(), s_)
     return delta.detach(), gamma.detach()

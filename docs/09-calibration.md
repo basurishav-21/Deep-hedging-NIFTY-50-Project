@@ -16,7 +16,8 @@ Outputs:
 | File | What it is |
 | --- | --- |
 | `results/calibration/calibration.md` | The σ and c tables, with every intermediate number |
-| `results/calibration/windows_calibrated.csv` | Each backtest window with its own σ and c |
+| `results/calibration/windows_calibrated.csv` | Each backtest window with its own σ and c (base and stress) |
+| `results/calibration/spread_evidence.md`, `monthly_spreads.csv` | The daily-data spread estimators, and why the spread comes from the tick size instead |
 | `configs/nifty_sim.yaml` | Simulation experiment: the paper's set-up with NIFTY's σ and time grid |
 | `configs/nifty_backtest.yaml` | Networks for the real-path backtest (Phase 10) |
 
@@ -37,7 +38,7 @@ starts** (annualised with √252). Only past data is used, so the backtest never
 - India VIX is reported only as a sanity check (it is forward-looking, so it usually sits above
   realised volatility).
 
-Preview on 194 windows (2010–2026): median σ ≈ 0.14, 5th–95th ≈ 0.08–0.24, correlation with VIX ≈ 0.71.
+On the 195 windows (April 2010 to November 2026): median σ = 0.142, 5th–95th percentile 0.084–0.225, correlation with India VIX 0.72 (`results/calibration/calibration.md`).
 
 ## 9.3 Proportional cost c (Eq. 2)
 
@@ -51,30 +52,61 @@ c = STT/2 + stamp duty/2 + (exchange fee + SEBI fee) × (1 + GST) + half bid-ask
 - **STT and stamp duty are one-sided** (STT on the sell leg, stamp on the buy leg). A hedge both buys
   and sells over its life, so we average them: half the rate per trade.
 - **Exchange and SEBI fees** are charged on both sides, and GST is charged on top of them.
-- **Half spread**: we assume 0.5 index points (one tick on each side of a liquid future),
-  divided by the NIFTY level. This is an assumption and is stated on every plot.
+- **Half spread**: every trade crosses half the bid-ask spread. NSE publishes no free history
+  of quotes, so the spread has to be set rather than read. Two published methods estimate it
+  from daily high, low and close prices (Abdi and Ranaldo 2017; Corwin and Schultz 2012,
+  `src/ndh/spread.py`). On NIFTY futures both fail: Corwin-Schultz gives a median of 20-50
+  index points, hundreds of ticks, and Abdi-Ranaldo is exactly zero in about half the months.
+  They track the day's price range, which is hundreds of times wider than the true spread
+  (`results/calibration/spread_evidence.md`). So the half spread comes from the exchange's
+  rules, in two cases:
+  - **base: half a tick.** No quote can be tighter than one tick: 0.05 points, and 0.10 from
+    April 2025 for index levels between 15,000 and 30,000 (NSE circular NSE/FAOP/67135). The
+    near-month NIFTY future, one of the most traded index futures in the world, is assumed to
+    be quoted at or near that minimum (no free quote data exists to confirm it). Main case.
+  - **stress: 0.5 index points** (5-10 ticks), the earlier cautious assumption, for closes
+    when liquidity is thinner.
+
+  Every NIFTY experiment is run with both cases. (An earlier version of this page called
+  0.5 points "one tick on each side". That was wrong: it is 5-10 ticks.)
 - **Brokerage is excluded**: it is a flat fee per order with discount brokers, not proportional.
 
 Every rate and its start date lives in `configs/market_rules.yaml`, with a source link. Tax changes
-split history into **cost periods**, and each period gets its own c (from about 1.2e-4 to 3.0e-4).
-All of these sit inside the paper's grid (4.5e-5 to 6.7e-3), so they are marked as vertical lines
-on the replication plots.
+split history into **cost periods**, and each period gets its own c:
+
+| Period | c, base (half a tick) | c, stress (0.5 points) |
+| --- | --- | --- |
+| Jan 2010 - May 2013 | 1.23e-4 | 2.11e-4 |
+| Jun 2013 - Mar 2023 | 0.86e-4 | 1.32e-4 |
+| Apr 2023 - Sep 2024 | 0.97e-4 | 1.19e-4 |
+| Oct 2024 - Mar 2026 | 1.34e-4 | 1.52e-4 |
+| Apr 2026 onwards | 2.84e-4 | 3.02e-4 |
+
+Taxes dominate: the spread matters most in the early years, when the index level was low. All
+of these sit inside the paper's grid (4.5e-5 to 6.7e-3); the base costs are marked as vertical
+lines on the NIFTY simulation plots.
 
 ## 9.4 Configs written
 
 - `nifty_sim.yaml`: inherits the paper's set-up, σ = median, 21/252 grid, the paper's cost grid plus
   `nifty_costs` markers. This answers: *does the band network still beat the feed-forward network
   at NIFTY's volatility and costs?*
-- `nifty_backtest.yaml`: σ range, costs `[0, c_period1, c_period2, ...]`, and a `periods` table.
-  Cost index k + 1 is the network trained for tax period k; Phase 10 picks the right network
-  for each real window by its date.
+- `nifty_backtest.yaml`: σ range, costs `[0, base c of each period, stress c of each period]`,
+  and a `periods` table giving each period's two cost indices (`index`, `index_stress`).
+  Phase 10 picks the right network for each real window by its date and cost case.
+
+## 9.5 Results of the NIFTY-calibrated simulation
+
+<!-- REPORT:NIFTYSIM:START -->
+*Filled in by `scripts/make_report.py` once Kaggle session 2 has run.*
+<!-- REPORT:NIFTYSIM:END -->
 
 ## Assumptions to remember
 
 | Assumption | Why | Effect if wrong |
 | --- | --- | --- |
 | 63-day look-back | One quarter is a common choice | σ lags sudden regime changes (e.g. March 2020) |
-| 0.5-point half spread | Liquid front-month future | Real c could be higher in illiquid moments |
+| Half spread = half a tick (stress: 0.5 points) | Quotes cannot be tighter than a tick; daily-data estimators cannot resolve it | Both cases are run; the stress case shows the effect |
 | Brokerage excluded | Flat fee, not proportional | Small per-trade cost ignored |
 | One-sided taxes averaged | Hedge buys and sells | Slight mis-statement per individual trade |
 | Zero interest rate | The paper uses r = 0 | Futures carry is ignored in the simulation |

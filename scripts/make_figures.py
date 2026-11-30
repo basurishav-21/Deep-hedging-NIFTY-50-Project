@@ -216,7 +216,13 @@ def scaling_slope(summary, option, method, p0, max_cost=SCALING_MAX_COST) -> flo
 
 def comparison_markdown(summary, time_grid: str) -> str:
     lines = ["# Replication vs the paper", ""]
-    if time_grid != "authors":
+    if time_grid == "authors_driftfree":
+        lines += [
+            "Run on the authors' 28-step grid without their notebook's drift (docs/08, section "
+            "6.1): the paper's tables appear to come from this version.",
+            "",
+        ]
+    elif time_grid != "authors":
         lines += [
             "Run on the paper's stated 30-step grid. The paper's tables come from the authors' "
             "28-step grid, so expect systematic differences; compare shapes, not digits.",

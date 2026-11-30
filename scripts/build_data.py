@@ -33,7 +33,9 @@ def main() -> None:
     write_report(checks, results / "data_report.md")
 
     windows = build_windows(daily, length=21, step=21)
-    summary = pd.DataFrame([{k: v for k, v in w.items() if k != "prices"} for w in windows])
+    summary = pd.DataFrame(
+        [{k: v for k, v in w.items() if k not in {"prices", "dates"}} for w in windows]
+    )
     summary["final_price"] = [w["prices"][-1] for w in windows]
     summary.to_csv(results / "windows_summary.csv", index=False)
     paths = pd.DataFrame([w["prices"] for w in windows], index=summary["start"])
