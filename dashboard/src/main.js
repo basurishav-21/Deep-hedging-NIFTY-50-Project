@@ -861,7 +861,7 @@ function labSection() {
       f.g.append('text').attr('class', 'dlabel').attr('x', f.w - 2).attr('y', y(cum[m][n]) - 4).attr('text-anchor', 'end').attr('fill', m === 'delta' ? '#c6c6c6' : COL[m]).text(LABEL[m]);
     }
     const labs = d3.select('#lab-cost-chart').selectAll('text.dlabel').nodes().sort((a, b) => +a.getAttribute('y') - +b.getAttribute('y'));
-    for (let i = 1; i < labs.length; i++) { const pp = +labs[i - 1].getAttribute('y'), cc = +labs[i].getAttribute('y'); if (cc - pp < 13) labs[i].setAttribute('y', pp + 13); }
+    for (let i = 1; i < labs.length; i++) { const pp = +labs[i - 1].getAttribute('y'), cc = +labs[i].getAttribute('y'); if (cc - pp < 16) labs[i].setAttribute('y', pp + 16); }
   }
   function drawDist() {
     if (!last) return;
