@@ -110,7 +110,10 @@ Every cell, ours against the paper's: `results/replication_authors_grid/comparis
 
 <!-- REPORT:REPLICATION:END -->
 
-## 6. Three things the paper doesn't say, found while replicating
+## 6. Four things the paper doesn't say, found while replicating
+
+The first, that the paper's tables use 28 hedging steps rather than 30, is in section 1
+(*Which time grid*). The other three follow.
 
 ### 6.1 The authors' notebook drifts; the paper's tables seem not to
 
@@ -148,7 +151,8 @@ causes (30 Nov, 3 seeds × 20 batches of 50,000 paths each; difference = ours �
 | 4.1×10⁻³ | 29 | −148 | −104 | −2 |
 | 6.7×10⁻³ | 33 | −229 | −180 | −35 |
 
-The drift explains about a quarter of the gap. The rest disappears, at every cost tested, if the
+The drift explains about a quarter of the gap. The rest shrinks to within about one paper
+standard deviation at every cost tested (just outside at the highest: −35 against 33) if the
 band is narrower by the factor (2/3)^(1/3) = 0.874. That is Eq. 20 without its 3/2:
 (c S Γ² / λ)^(1/3) instead of (3 c S Γ² / (2λ))^(1/3), or equivalently Eq. 20 with λ = 1.5.
 Narrower and wider bands both move away from the paper (at c = 1.9×10⁻³ and 6.7×10⁻³: factor 0.75
@@ -189,5 +193,30 @@ judged on the figures. The run with daily greeks, and this table for all costs, 
 session 2:
 
 <!-- REPORT:LOOKBACK:START -->
-*Pending: Kaggle session 2 (`SESSION = "nifty"`) runs this benchmark.*
+| Cost c | Paper (Table B4) | Ours, continuous greeks | Ours, daily greeks |
+| --- | --- | --- | --- |
+| 0.00e+00 | 0.018053 | 0.018067 | 0.018033 |
+| 4.54e-05 | 0.018133 | 0.018128 | 0.018104 |
+| 5.83e-05 | 0.018150 | 0.018140 | 0.018117 |
+| 7.49e-05 | 0.018170 | 0.018153 | 0.018132 |
+| 9.61e-05 | 0.018193 | 0.018170 | 0.018149 |
+| 1.23e-04 | 0.018222 | 0.018189 | 0.018169 |
+| 1.58e-04 | 0.018256 | 0.018212 | 0.018192 |
+| 2.03e-04 | 0.018297 | 0.018237 | 0.018217 |
+| 2.61e-04 | 0.018346 | 0.018266 | 0.018245 |
+| 3.35e-04 | 0.018403 | 0.018297 | 0.018275 |
+| 4.31e-04 | 0.018470 | 0.018331 | 0.018307 |
+| 5.53e-04 | 0.018547 | 0.018366 | 0.018337 |
+| 7.10e-04 | 0.018635 | 0.018397 | 0.018361 |
+| 9.12e-04 | 0.018731 | 0.018421 | 0.018378 |
+| 1.17e-03 | 0.018839 | 0.018433 | 0.018386 |
+| 1.50e-03 | 0.018964 | 0.018434 | 0.018382 |
+| 1.93e-03 | 0.019113 | 0.018419 | 0.018366 |
+| 2.48e-03 | 0.019296 | 0.018387 | 0.018349 |
+| 3.18e-03 | 0.019533 | 0.018352 | 0.018347 |
+| 4.09e-03 | 0.019849 | 0.018347 | 0.018347 |
+| 5.25e-03 | 0.020256 | 0.018347 | 0.018347 |
+| 6.74e-03 | 0.020775 | 0.018347 | 0.018347 |
+
+Mean distance to the paper: continuous 0.000492, daily 0.000516. Closer: the continuous greeks.
 <!-- REPORT:LOOKBACK:END -->

@@ -105,7 +105,24 @@ lines on the NIFTY simulation plots.
 ## 9.5 Results of the NIFTY-calibrated simulation
 
 <!-- REPORT:NIFTYSIM:START -->
-*Pending: Kaggle session 2 (`SESSION = "nifty"`).*
+The paper's experiment rerun with NIFTY's volatility (median σ) and 21-trading-day months, over the paper's 22 costs.
+
+| Option | Band ≤ feed-forward (loss) | Clearly lower | Clearly higher | Verdict |
+| --- | --- | --- | --- | --- |
+| European | 22/22 | 19 | 0 | holds |
+| Lookback | 21/22 | 21 | 0 | holds |
+
+Prices at the grid cost nearest each tax period's real NIFTY cost (base case):
+
+| NIFTY cost | Grid cost | No-transaction band network | Feed-forward network | Whalley-Wilmott |
+| --- | --- | --- | --- | --- |
+| 1.23e-04 | 1.23e-04 | 0.016396 | 0.016422 | 0.016416 |
+| 8.60e-05 | 9.61e-05 | 0.016380 | 0.016400 | 0.016395 |
+| 9.73e-05 | 9.61e-05 | 0.016380 | 0.016400 | 0.016395 |
+| 1.34e-04 | 1.23e-04 | 0.016396 | 0.016422 | 0.016416 |
+| 2.84e-04 | 2.61e-04 | 0.016468 | 0.016515 | 0.016512 |
+
+Figures: `results/nifty_sim/fig2_european.png` and the others there.
 <!-- REPORT:NIFTYSIM:END -->
 
 ## Assumptions to remember

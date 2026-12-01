@@ -113,7 +113,43 @@ with the band network's comparisons side by side:
 ## 10.8 Results
 
 <!-- REPORT:BACKTEST:START -->
-*Pending: after Kaggle session 2, unzip `results.zip` into `results/` and run `python scripts/backtest_nifty.py`, then `python scripts/make_report.py`.*
+Main case: base spread, realised σ, non-overlapping months. Risk = ρ(P) across months; differences are band network minus the other hedger (negative: band less risky), with 95% paired bootstrap intervals.
+
+| Option | Hedge price | Versus | Difference | 95% interval | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| european | spot | Feed-forward network | -0.000080 | [-0.000455, +0.000313] | no clear difference |
+| european | spot | Whalley-Wilmott | +0.000218 | [-0.000467, +0.000917] | no clear difference |
+| european | spot | Black-Scholes delta | +0.001021 | [-0.000018, +0.002099] | no clear difference |
+| european | spot | No hedge | -0.005617 | [-0.009078, -0.002116] | band network clearly less risky |
+| european | futures | Feed-forward network | +0.000028 | [-0.000363, +0.000429] | no clear difference |
+| european | futures | Whalley-Wilmott | +0.000387 | [-0.000272, +0.001119] | no clear difference |
+| european | futures | Black-Scholes delta | +0.000766 | [-0.000325, +0.001824] | no clear difference |
+| european | futures | No hedge | -0.003790 | [-0.007345, -0.000403] | band network clearly less risky |
+| lookback | spot | Feed-forward network | +0.000022 | [-0.000571, +0.000619] | no clear difference |
+| lookback | spot | Whalley-Wilmott | +0.000193 | [-0.000405, +0.000847] | no clear difference |
+| lookback | spot | Black-Scholes delta | +0.002058 | [+0.000282, +0.003951] | band network clearly more risky |
+| lookback | spot | No hedge | -0.004069 | [-0.006611, -0.001658] | band network clearly less risky |
+| lookback | futures | Feed-forward network | -0.000188 | [-0.000816, +0.000433] | no clear difference |
+| lookback | futures | Whalley-Wilmott | +0.000182 | [-0.000411, +0.000827] | no clear difference |
+| lookback | futures | Black-Scholes delta | +0.001331 | [-0.000449, +0.003300] | no clear difference |
+| lookback | futures | No hedge | -0.003455 | [-0.005964, -0.001066] | band network clearly less risky |
+
+Average outcome per month in rupees per lot (spot hedge):
+
+| Option | Hedger | Mean P, Rs/lot | Std P, Rs/lot | Mean cost, Rs/lot |
+| --- | --- | --- | --- | --- |
+| european | No-transaction band network | -12,366 | 9,993 | 58 |
+| european | Feed-forward network | -12,476 | 10,587 | 85 |
+| european | Whalley-Wilmott | -12,332 | 9,603 | 60 |
+| european | Black-Scholes delta | -11,710 | 8,309 | 151 |
+| european | No hedge | -16,054 | 23,106 | 0 |
+| lookback | No-transaction band network | -5,825 | 9,745 | 32 |
+| lookback | Feed-forward network | -5,690 | 8,587 | 87 |
+| lookback | Whalley-Wilmott | -5,797 | 10,517 | 36 |
+| lookback | Black-Scholes delta | -4,344 | 8,028 | 187 |
+| lookback | No hedge | -8,248 | 16,800 | 0 |
+
+The same comparisons under every variant (stress spread, VIX σ, overlapping months): `results/backtest/robustness.md`.
 <!-- REPORT:BACKTEST:END -->
 
 ## Checks (tests/test_backtest.py)

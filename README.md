@@ -18,10 +18,12 @@ its equation number. Where the paper leaves a detail out, the choice is written 
 
 <!-- REPORT:HEADLINE:START -->
 - **Replication (paper §5):** the band network's loss is at most the feed-forward network's at 21/22 costs (European; verdict: holds); 27/66 cells of Table B2 reproduced within 2 standard errors (not reproduced within error). Details: [docs/08](docs/08-replication.md#5-results).
-- **NIFTY-calibrated simulation:** pending (Kaggle session 2).
-- **Backtest on real NIFTY months:** pending (after Kaggle session 2).
+- **NIFTY-calibrated simulation:** band network's loss at most the feed-forward's at 22/22 costs (holds). Details: [docs/09](docs/09-calibration.md).
+- **Backtest on 195 real NIFTY months (European, spot hedge):** vs Feed-forward network: no clear difference; vs Whalley-Wilmott: no clear difference; vs Black-Scholes delta: no clear difference; vs No hedge: band network clearly less risky. Details: [docs/10](docs/10-backtest.md).
 
 ![Replication, European (paper Fig. 2)](results/replication_authors_grid/fig2_european.png)
+
+![Backtest, European](results/backtest/fig_backtest_european.png)
 <!-- REPORT:HEADLINE:END -->
 
 This block, and every results section in `docs/`, is written by
@@ -44,8 +46,8 @@ mechanically.
 
 ## What we found about the paper
 
-Replicating it closely turned up three things the paper doesn't state
-([docs/08, section 6](docs/08-replication.md#6-three-things-the-paper-doesnt-say-found-while-replicating)):
+Replicating it closely turned up four things the paper doesn't state
+([docs/08, section 6](docs/08-replication.md#6-four-things-the-paper-doesnt-say-found-while-replicating)):
 
 1. **Its tables use 28 hedging steps, not 30.** The authors' code computes the number of steps as
    `int((30/365)/(1/365))`, which floating point rounds to 29 time points. Their zero-cost price
@@ -54,9 +56,13 @@ Replicating it closely turned up three things the paper doesn't state
    paper's no-hedge level (0.022675) matches the drift-free value (0.022665), not the notebook's
    (0.022608). A drift-free rerun is set up for comparison.
 3. **Its Whalley–Wilmott benchmark uses a band about 13% narrower than its own Eq. 20.** With that
-   band, our numbers match the paper's within one standard deviation at every cost tested; with
+   band, our numbers match the paper's within one standard deviation at three of the four costs
+   tested and just outside at the highest (−35 against 33, in 10⁻⁶); with
    Eq. 20 as printed, they don't. Our code keeps Eq. 20. The paper's main comparison, band
    network against feed-forward network, is unaffected.
+4. **Its lookback benchmark's greeks assume the price is watched continuously.** The lookback pays
+   the highest *daily* price, and the continuous-monitoring formula overvalues that by 13–17%. We
+   test both versions against Table B4 (docs/08, section 6.3).
 
 ## The idea in two minutes
 

@@ -7,8 +7,9 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
         args: ["--maxkb=5000"]
-        # the only large files we mean to commit: training curves of every run (~9 MB each)
-        exclude: '^results/.*/histories\.jsonl$'
+        # the only large files we mean to commit: training curves of every run (~9 MB each) and
+        # the backtest's month-by-month results (overlapping variant: 817 months, ~6.5 MB)
+        exclude: '^results/(.*/histories\.jsonl|backtest/(.*/)?per_window\.csv)$'
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
