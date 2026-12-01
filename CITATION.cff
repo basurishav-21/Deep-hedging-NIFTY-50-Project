@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "NIFTY 50 Deep Hedging: No-Transaction Band Network"
+abstract: >-
+  A from-scratch PyTorch reproduction of Imaki et al. (2021), "No-Transaction Band Network: A
+  Neural Network Architecture for Efficient Deep Hedging", followed by the same method calibrated
+  to, and backtested on, the NIFTY 50 index from 2010 to 2026, with an interactive research
+  dashboard.
+authors:
+  - family-names: Basu
+    given-names: Rishav
+repository-code: "https://github.com/basurishav-21/Deep-hedging-NIFTY-50-Project"
+url: "https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/"
+license: MIT
+keywords:
+  - deep hedging
+  - transaction costs
+  - no-transaction band
+  - replication
+  - NIFTY 50
+references:
+  - type: article
+    title: "No-Transaction Band Network: A Neural Network Architecture for Efficient Deep Hedging"
+    authors:
+      - family-names: Imaki
+        given-names: Shota
+      - family-names: Imajo
+        given-names: Kentaro
+      - family-names: Ito
+        given-names: Katsuya
+      - family-names: Minami
+        given-names: Kentaro
+      - family-names: Nakagawa
+        given-names: Kei
+    year: 2021
+    identifiers:
+      - type: other
+        value: "arXiv:2103.01775"
+        description: arXiv identifier
+    url: "https://arxiv.org/abs/2103.01775"

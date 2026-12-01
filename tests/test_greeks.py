@@ -125,3 +125,25 @@ def test_lookback_formula_against_simulation(checks_per_day, tolerance):
         one, one, torch.tensor(T30, dtype=D), SIGMA, 1.03 * math.exp(a)
     )
     assert corrected.item() == pytest.approx(mc, rel=tolerance)
+
+
+def test_lookback_price_accepts_a_tensor_strike():
+    """The daily formula passes K e^a as a tensor; it must give the same price as a float K."""
+    s = torch.tensor([0.95, 1.0, 1.07], dtype=torch.float64)
+    m = torch.tensor([1.0, 1.04, 1.07], dtype=torch.float64)
+    as_float = lookback_call_price(s, m, 0.05, 0.2, 1.03)
+    as_tensor = lookback_call_price(s, m, 0.05, 0.2, torch.tensor(1.03, dtype=torch.float64))
+    assert torch.allclose(as_float, as_tensor, rtol=0, atol=1e-15)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
+def test_daily_lookback_greeks_run_on_gpu_and_match_cpu():
+    """Regression: on a GPU the daily greeks built K e^a on the CPU and torch.clamp refused to
+    mix devices (Kaggle session 2, 1 Dec 2026). Every helper tensor must follow s's device."""
+    s = torch.linspace(0.9, 1.1, 7, dtype=torch.float64)
+    m = torch.maximum(s, torch.tensor(1.0, dtype=torch.float64))
+    cpu = lookback_call_delta_gamma(s, m, 0.05, 0.2, 1.03, monitoring_dt=1 / 365)
+    gpu = lookback_call_delta_gamma(s.cuda(), m.cuda(), 0.05, 0.2, 1.03, monitoring_dt=1 / 365)
+    for a, b in zip(cpu, gpu, strict=True):
+        assert b.device.type == "cuda"
+        assert torch.allclose(a, b.cpu(), rtol=1e-10, atol=1e-12)

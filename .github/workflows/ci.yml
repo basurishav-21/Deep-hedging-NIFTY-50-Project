@@ -18,3 +18,22 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Tests
         run: pytest
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci
+      - name: Parity tests (browser maths against PyTorch)
+        run: npm test
+      - name: Build
+        run: npm run build
