@@ -77,8 +77,8 @@ Replicating it closely turned up four things the paper doesn't state
    0.022101 equals the Black–Scholes price for 28 days; we reproduce it (0.022100).
 2. **The public notebook adds a slight downward drift that the tables don't seem to have.** The
    paper's no-hedge level (0.022675) matches the drift-free value (0.022665), not the notebook's
-   (0.022608). A drift-free rerun of the whole grid tests this (Kaggle session 3; its table
-   appears in docs/08 when it lands).
+   (0.022608). A drift-free rerun of the whole grid confirms it: 45 of the 66 Table B2 prices
+   fall within 2 standard errors of the paper's, against 27 with the drift.
 3. **Its Whalley–Wilmott benchmark uses a band about 13% narrower than its own Eq. 20.** With that
    band, our numbers match the paper's within one standard deviation at three of the four costs
    tested and just outside at the highest (−35 against 33, in 10⁻⁶); with Eq. 20 as printed, they
@@ -236,7 +236,8 @@ results/               tables, figures, trained models and reports (raw NSE data
 - **Bid–ask spread:** set from the tick size, with a stress case (see above).
 - **One real path per month:** about 195 outcomes, so every backtest comparison carries a
   bootstrap interval, and small groups are descriptive only.
-- **Still open:** the drift-free replication run (Kaggle session 3), which tests finding 2.
+- **Exact table values:** even without the drift, 45 of 66 Table B2 prices lie within 2 standard
+  errors of the paper's, short of the 80% rule set in advance; every conclusion holds in both runs.
 
 ## Data
 

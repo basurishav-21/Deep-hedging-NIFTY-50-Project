@@ -1,0 +1,46 @@
+{
+ "experiment": {
+  "name": "replication_driftfree_grid"
+ },
+ "market": {
+  "s0": 1.0,
+  "sigma": 0.2,
+  "maturity_days": 30,
+  "days_per_year": 365,
+  "time_grid": "authors_driftfree",
+  "scheme": "exact"
+ },
+ "option": {
+  "kind": "european",
+  "strike": 1.0
+ },
+ "costs": {
+  "include_zero": true,
+  "log_min": -10.0,
+  "log_max": -5.0,
+  "log_step": 0.25
+ },
+ "risk": {
+  "lam": 1.0
+ },
+ "model": {
+  "n_layers": 4,
+  "n_units": 32,
+  "clamp_slope": 0.0
+ },
+ "training": {
+  "n_paths": 50000,
+  "n_iterations": 1000,
+  "lr": 0.001,
+  "n_eval": 20
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "device": "auto",
+ "lr_used": 0.001
+}

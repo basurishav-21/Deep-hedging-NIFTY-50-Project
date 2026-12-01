@@ -23,8 +23,8 @@ seconds.
 **Which time grid.** The paper's tables come from the authors' 28-step grid (Phase 2), so the
 **main run uses `configs/paper_authors_grid.yaml`**: that's the version whose numbers can be
 compared digit for digit. It also copies the authors' notebook's slight drift (section 6.1).
-`configs/paper_driftfree_grid.yaml` is the same grid without that drift: a second, optional run
-(Kaggle session 3) for the side-by-side comparison.
+`configs/paper_driftfree_grid.yaml` is the same grid without that drift: a second run (Kaggle
+session 3, `results/replication_driftfree_grid/`) for the side-by-side comparison in section 5.
 
 ## 2. Running it
 
@@ -106,7 +106,12 @@ Every cell, ours against the paper's: `results/replication_authors_grid/comparis
 
 **With and without the notebook's drift (docs/08 section 6.1)**
 
-*Pending: optional Kaggle session 3 (`SESSION = "driftfree"`).*
+| Simulation | Table B2 cells within 2 standard errors | Band network's no-hedge level (paper 0.022675) |
+| --- | --- | --- |
+| notebook's drift (main run) | 27/66 | 0.022579 |
+| drift-free | 45/66 | 0.022637 |
+
+The run with more cells within error is the closer match to how the paper's tables were made.
 
 <!-- REPORT:REPLICATION:END -->
 
@@ -136,8 +141,11 @@ The paper sits on the drift-free value, about 4.7 standard errors from the noteb
 tables were most likely made with a drift-free simulation, and the public notebook is a later or
 different version. The effect on our numbers is small (prices up to about 1×10⁻⁴ lower at high
 costs, nothing at zero cost), and every method meets the same prices, so the comparisons between
-methods are unaffected. `configs/paper_driftfree_grid.yaml` reruns the grid without the drift
-(Kaggle session 3); the report sets both runs side by side when that run exists.
+methods are unaffected. `configs/paper_driftfree_grid.yaml` reruns the whole grid without the
+drift (Kaggle session 3). It confirms the reading above: 45 of 66 Table B2 prices fall within 2
+standard errors of the paper's, against 27 with the drift, and the band network's no-hedge level
+rises from 0.022579 to 0.022637 (section 5). That still falls short of the 80% rule, so some
+smaller difference in set-up remains; the paper's conclusions hold in both runs.
 
 ### 6.2 The paper's Whalley–Wilmott numbers use a narrower band than its Eq. 20
 
