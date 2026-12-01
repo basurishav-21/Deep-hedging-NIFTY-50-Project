@@ -100,7 +100,7 @@ python scripts/train_one.py --config configs/dev.yaml --cost 0.001
 This trains the feed-forward hedger at small dev size: 5,000 paths and 50 iterations, about 10
 seconds. It prints the first and last loss, the utility and the price, and saves everything to
 `runs/`, which Git ignores. The same command with `configs/base.yaml` runs the paper's full size
-(about 20 minutes on the laptop for one cost). That is what Kaggle will do for all 22 costs.
+(about 20 minutes on the laptop for one cost). That is what the Kaggle runs did for all 22 costs (docs/08).
 
 **Don't expect a good result at dev size.** In our check the loss barely moved in 50 short
 iterations (1.0252 → 1.0253). That is the slow learning the paper describes for this network, and

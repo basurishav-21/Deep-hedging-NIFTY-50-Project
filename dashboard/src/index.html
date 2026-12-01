@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No-Transaction Band Network, rebuilt and taken to NIFTY 50</title>
+<meta name="description" content="A from-scratch PyTorch replication of Imaki et al. (2021), arXiv:2103.01775, with its equations, verdicts and a live hedging lab running the trained networks, then calibrated to NIFTY 50.">
+<meta name="author" content="Rishav Basu">
+<script>(function(){var t;try{t=localStorage.getItem('ndh-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/katex.min.css">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="small" href="#main" style="position:absolute;left:-9999px" id="skip">Skip to content</a>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="wordmark" href="#top">ndh / no-transaction band network</a>
+    <nav aria-label="External">
+      <a href="https://arxiv.org/abs/2103.01775" rel="noopener">Paper</a>
+      <a href="https://github.com/basurishav-21/Deep-hedging-NIFTY-50-Project" rel="noopener">Code</a>
+      <a class="hide-sm" href="#engineering">Reproduce</a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour theme">Dark</button>
+    </nav>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+
+<div class="layout">
+<aside class="rail" aria-label="Contents">
+  <ol id="toc">
+    <li><a href="#top"><span class="n">00</span>Summary</a></li>
+    <li><a href="#problem"><span class="n">01</span>The problem</a></li>
+    <li><a href="#idea"><span class="n">02</span>The idea</a></li>
+    <li><a href="#optimal"><span class="n">03</span>Why a band</a></li>
+    <li><a href="#replication"><span class="n">04</span>Replication</a></li>
+    <li><a href="#gaps"><span class="n">05</span>What the paper doesn't say</a></li>
+    <li><a href="#lab"><span class="n">06</span>Hedging lab</a></li>
+    <li><a href="#nifty-data"><span class="n">07</span>NIFTY 50: data</a></li>
+    <li><a href="#nifty-results"><span class="n">08</span>NIFTY 50: results</a></li>
+    <li><a href="#engineering"><span class="n">09</span>Engineering</a></li>
+    <li><a href="#limits"><span class="n">10</span>Limits and verdict</a></li>
+  </ol>
+  <div class="meta" id="rail-meta"></div>
+</aside>
+
+<main id="main">
+
+<!-- ============================================================ 00 SUMMARY -->
+<section class="chapter hero" id="top" aria-labelledby="h-top">
+  <p class="eyebrow"><span class="n">00</span> &nbsp;Replication study · Imaki et al. (2021), arXiv:2103.01775 · NIFTY 50, 2010-2026</p>
+  <h1 id="h-top">Hedging with a band, not a target.</h1>
+  <p class="deck">A dealer who sells an option pays for every hedge trade. The <em>no-transaction band network</em> learns a range of acceptable holdings instead of a single target, and trades only when the position leaves it. This study rebuilds the paper from its equations alone, checks every claim against a rule fixed before the results were seen, and takes the method to sixteen years of Indian index data.</p>
+
+  <p class="small" id="facts" style="margin-top:24px"></p>
+
+  <div class="figure" id="fig-hero" style="margin-top:40px">
+    <div class="plot">
+      <p class="fig-title" id="hero-title">What the network learned: a band around the Black–Scholes delta</p>
+      <p class="fig-sub">European call, <span data-b="days_left"></span> trading days before expiry. Drag the cost: the band widens, and at high cost it swallows zero, so a hedger who starts flat never trades.</p>
+      <div class="controls">
+        <label class="ctl"><span>Cost rate c</span><div class="row"><input type="range" id="hero-cost" min="0" max="21" step="1" value="11" aria-label="Cost rate, one of the 22 trained costs"><output id="hero-cost-o"></output></div></label>
+        <label class="ctl"><span>Days to maturity</span><div class="row"><input type="range" id="hero-days" min="0" max="27" step="1" value="15" aria-label="Days to maturity"><output id="hero-days-o"></output></div></label>
+        <label class="ctl"><span>Training seed</span><div class="row"><input type="range" id="hero-seed" min="0" max="4" step="1" value="0" aria-label="Training seed"><output id="hero-seed-o"></output></div></label>
+      </div>
+      <div class="legend"><span><i style="background:var(--band);height:8px;opacity:.35"></i>Band network: no-trade region</span><span><i style="background:var(--ww)"></i>Whalley–Wilmott band, Eq. 20</span><span><i style="background:var(--delta)"></i>Black–Scholes delta</span></div>
+      <div id="chart-hero"></div>
+      <p class="readout" id="hero-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>(b_l,\,b_u)=\mathrm{NN}(I_t)</texd></div>
+      <div class="eq"><texd>\delta_{t_{i+1}}=\operatorname{clamp}(\delta_{t_i},\,b_l,\,b_u)</texd></div>
+      <p>Eqs. 12–13. The network sees only market information <tex>I_t</tex>; the holding is clamped into its band.</p>
+      <div class="eq"><texd>\Delta-b_l=b_u-\Delta=\Big(\tfrac{3cS\Gamma^2}{2\lambda}\Big)^{1/3}</texd></div>
+      <p>Eq. 20, the analytic small-cost band.</p>
+      <p class="src">Weights: results/replication_authors_grid/models, run in your browser (parity with PyTorch tested to 1e-9).</p>
+    </div>
+  </div>
+
+  <div class="ledger" id="ledger-compact"></div>
+</section>
+
+<!-- ============================================================ 01 PROBLEM -->
+<section class="chapter" id="problem" aria-labelledby="h-problem">
+  <p class="eyebrow"><span class="n">01</span> &nbsp;The problem</p>
+  <h2 id="h-problem">Every hedge trade costs money, so perfect hedging is the wrong goal.</h2>
+  <div class="prose">
+    <p>A dealer sells a call and owes its payoff at expiry. The textbook defence is the Black–Scholes <em>delta hedge</em>: hold <tex>\Delta=N(d_1)</tex> units of the index and adjust it every day. With no trading costs that replicates the option. With costs it does not, because each adjustment pays a fraction <tex>c</tex> of the value traded: taxes, exchange fees and half the bid–ask spread.</p>
+    <p>The chart re-hedges one simulated month daily. Push the cost up and watch the cumulative cost line: the hedge still tracks the option, but the bill grows with every small, reversible wiggle in the price.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">Daily delta hedging on one path: costs accumulate with every adjustment</p>
+      <p class="fig-sub">Thirty daily steps, σ = 20%, drift-free (Eq. 1). Same path at every cost.</p>
+      <div class="controls">
+        <label class="ctl"><span>Cost rate c</span><div class="row"><input type="range" id="p-cost" min="0" max="100" step="1" value="70" aria-label="Cost rate"><output id="p-cost-o"></output></div></label>
+        <button class="btn" id="p-path" type="button">New path</button>
+      </div>
+      <div id="chart-problem"></div>
+      <p class="readout" id="p-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\Delta S_{t_i}=\sigma S_{t_i}\,\Delta W_{t_i}</texd></div>
+      <p>Eq. 1, the price: geometric Brownian motion with no drift.</p>
+      <div class="eq"><texd>\Delta C_{t_i}=c\,S_{t_i}\,\lvert\Delta\delta_{t_i}\rvert</texd></div>
+      <p>Eq. 2, the cost of changing the holding.</p>
+      <div class="eq"><texd>P=-Z+\textstyle\sum_i\delta_{t_i}\Delta S_{t_i}-C_T</texd></div>
+      <p>Eq. 4, money left at expiry: payoff owed, hedge gains, costs.</p>
+    </div>
+  </div>
+  <div class="prose" style="margin-top:40px">
+    <h3>Scoring a hedge</h3>
+    <p>To compare strategies we need one number for how bad a spread of outcomes is. The paper uses the <em>entropic risk</em> of final wealth, which punishes large losses far more than it rewards equal gains, and behaves like money: adding a sure ₹η lowers the risk by exactly η. That is what lets risk be read as a price.</p>
+    <div class="claim"><texd>\rho(P)=\tfrac{1}{\lambda}\log\mathbb{E}\!\left[e^{-\lambda P}\right],\qquad p(Z)=\pi(-Z)-\pi(0),\quad \pi(-Z)=\inf_{\delta}\rho\big(P(-Z,S,\delta)\big)</texd></div>
+    <p class="small">Example 2.6 and Eqs. 6–7, with λ = <span data-b="lam"></span>. The tables report the loss <tex>\mathbb{E}[e^{-P}]</tex>; the price is its logarithm.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 02 IDEA -->
+<section class="chapter" id="idea" aria-labelledby="h-idea">
+  <p class="eyebrow"><span class="n">02</span> &nbsp;The idea</p>
+  <h2 id="h-idea">Learn the range of acceptable holdings, not the holding.</h2>
+  <div class="prose">
+    <p><em>Deep hedging</em> (Buehler et al., 2019) trains a neural network to choose tomorrow's holding from today's market information and today's holding. That second input is the problem: each decision feeds the next, the month must be computed one day after another, and a small change early ripples through every later day. The paper calls it <em>action dependence</em>, and it makes training slow.</p>
+    <p>The band network removes the holding from the inputs. It outputs two numbers, the edges of a band around the Black–Scholes delta; the holding is then clamped into the band. Inside the band, do nothing. Below it, buy up to the lower edge. Above it, sell down to the upper edge.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">Probe the trained networks: what will you hold tomorrow, given what you hold today?</p>
+      <p class="fig-sub">European call, σ = 20%. A band strategy draws flat–diagonal–flat; the feed-forward network may draw any curve.</p>
+      <div class="controls">
+        <label class="ctl"><span>Cost rate c</span><div class="row"><input type="range" id="r-cost" min="0" max="21" step="1" value="16" aria-label="Cost rate"><output id="r-cost-o"></output></div></label>
+        <label class="ctl"><span>Moneyness log(S/K)</span><div class="row"><input type="range" id="r-m" min="-0.1" max="0.1" step="0.005" value="0" aria-label="Log-moneyness"><output id="r-m-o"></output></div></label>
+        <label class="ctl"><span>Days to maturity</span><div class="row"><input type="range" id="r-days" min="0" max="27" step="1" value="15" aria-label="Days to maturity"><output id="r-days-o"></output></div></label>
+      </div>
+      <div class="legend"><span><i style="background:var(--band)"></i>Band network</span><span><i style="background:var(--ff)"></i>Feed-forward network</span><span><i style="background:var(--hairline-strong)"></i>No trade (45° line)</span></div>
+      <div id="chart-response"></div>
+      <p class="readout" id="r-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\delta_{t_{i+1}}=\mathrm{NN}(I_{t_i},\,\delta_{t_i})</texd></div>
+      <p>Eq. 9, feed-forward: the holding is an input. Output = Δ + tanh(·).</p>
+      <div class="eq"><texd>\delta_{t_{i+1}}=\operatorname{clamp}(\delta_{t_i},b_l,b_u)</texd></div>
+      <p>Eq. 13, band network. Edges = Δ ∓ LeakyReLU(·).</p>
+      <div class="eq"><texd>I_t=\{\log(S_t/K),\;T-t,\;\sigma\}</texd></div>
+      <p>Inputs, §5.1. Four hidden layers × 32 ReLU units (Eq. 8).</p>
+    </div>
+  </div>
+  <p class="caption">This is the <code>response_curve</code> diagnostic of <code>src/ndh/diagnostics.py</code>, run on the trained seed-0 networks. <span class="src">results/replication_authors_grid/models</span></p>
+</section>
+
+<!-- ============================================================ 03 OPTIMAL -->
+<section class="chapter" id="optimal" aria-labelledby="h-optimal">
+  <p class="eyebrow"><span class="n">03</span> &nbsp;Why a band</p>
+  <h2 id="h-optimal">With proportional costs, buying and selling can never both pay.</h2>
+  <div class="prose">
+    <p>Proposition 4.1 writes the hedger's problem as a Hamilton–Jacobi–Bellman equation. Over a short step, the hedger weighs a <em>pressure to buy</em> against a <em>pressure to sell</em>; the fee enters both with the same sign. Their sum is <tex>2c\,\partial\ell/\partial C\ge 0</tex>, so they are never negative together. That leaves three regions: buy, sell, or do nothing. If the pressures move monotonically in the holding, each crosses zero once, and the crossings are the band's edges.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">The two pressures cross zero at the band's edges</p>
+      <p class="fig-sub">Schematic: an illustrative convex loss, not a fitted model. Raise the cost and the no-trade region opens.</p>
+      <div class="controls">
+        <label class="ctl"><span>Cost rate c (relative)</span><div class="row"><input type="range" id="h-c" min="0" max="1" step="0.01" value="0.35" aria-label="Relative cost"><output id="h-c-o"></output></div></label>
+      </div>
+      <div id="chart-hjb"></div>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\underbrace{\Big(\tfrac{\partial\ell}{\partial\delta}+c\tfrac{\partial\ell}{\partial C}\Big)}_{\text{buy}}S\,y^{\text{buy}}+\underbrace{\Big(-\tfrac{\partial\ell}{\partial\delta}+c\tfrac{\partial\ell}{\partial C}\Big)}_{\text{sell}}S\,y^{\text{sell}}</texd></div>
+      <p>Eq. 15, the trading terms. Eqs. 16–18: buy if the first is negative, sell if the second is, otherwise wait.</p>
+      <div class="eq"><texd>(\text{buy})+(\text{sell})=2c\tfrac{\partial\ell}{\partial C}\ge0</texd></div>
+      <p>Eq. 19: no fourth case.</p>
+    </div>
+  </div>
+
+  <div class="prose" style="margin-top:40px">
+    <h3>A ready-made band for small costs</h3>
+    <p>Whalley and Wilmott (1997) give the band's half-width when costs are small: it grows with the cube root of the cost, with gamma to the power two-thirds, and shrinks with risk aversion. It needs no training, and it is the paper's benchmark.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">Whalley–Wilmott band calculator</p>
+      <p class="fig-sub">European call, K = 1, σ = 20%. Exact formula, computed in your browser.</p>
+      <div class="controls">
+        <label class="ctl"><span>Cost rate c</span><div class="row"><input type="range" id="w-c" min="-10" max="-5" step="0.05" value="-7.5" aria-label="log cost"><output id="w-c-o"></output></div></label>
+        <label class="ctl"><span>Moneyness log(S/K)</span><div class="row"><input type="range" id="w-m" min="-0.1" max="0.1" step="0.005" value="0" aria-label="log-moneyness"><output id="w-m-o"></output></div></label>
+        <label class="ctl"><span>Days to maturity</span><div class="row"><input type="range" id="w-d" min="1" max="30" step="1" value="15" aria-label="days"><output id="w-d-o"></output></div></label>
+        <label class="ctl"><span>Risk aversion λ</span><div class="row"><input type="range" id="w-l" min="0.25" max="4" step="0.25" value="1" aria-label="lambda"><output id="w-l-o"></output></div></label>
+      </div>
+      <div id="chart-ww"></div>
+      <p class="readout" id="w-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>w=\Big(\tfrac{3cS\Gamma^2}{2\lambda}\Big)^{1/3}</texd></div>
+      <p>Eq. 20. On log axes, the half-width rises with slope 1/3 in c.</p>
+      <div class="eq"><texd>\Gamma=\frac{\varphi(d_1)}{S\sigma\sqrt{\tau}}</texd></div>
+      <p>Black–Scholes gamma, r = 0 (<code>greeks.py</code>).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 04 REPLICATION -->
+<section class="chapter" id="replication" aria-labelledby="h-rep">
+  <p class="eyebrow"><span class="n">04</span> &nbsp;Replication</p>
+  <h2 id="h-rep">Every conclusion reproduces. The exact table values do not.</h2>
+  <div class="prose">
+    <p class="lede" id="rep-lede"></p>
+    <p>The full grid: two options, three methods, the paper's 22 costs and five seeds, each network trained for <span data-b="n_iterations"></span> iterations on <span data-b="n_paths"></span> fresh paths and scored on <span data-b="n_eval"></span> fresh batches. Every claim was given a rule before any full-size run; <code>scripts/make_report.py</code> applies the rules mechanically, and this page recomputes the same verdicts from the same files.</p>
+  </div>
+  <div class="ledger" id="ledger-full"></div>
+
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title" id="f2-title">The band network has the lowest loss at 21 of 22 costs</p>
+      <p class="fig-sub">Paper Figure 2 (European) and Figure 5 (lookback). Mean over seeds; whiskers ± one standard deviation across seeds. Hollow marks: the paper's Appendix B values.</p>
+      <div class="controls">
+        <div class="ctl"><span>Option</span><div class="seg" role="group" aria-label="Option" id="f2-opt"><button aria-pressed="true" data-v="european">European</button><button aria-pressed="false" data-v="lookback">Lookback</button></div></div>
+        <div class="ctl"><span>Measure</span><div class="seg" role="group" aria-label="Measure" id="f2-meas"><button aria-pressed="true" data-v="loss">Loss</button><button aria-pressed="false" data-v="spread">Price spread</button></div></div>
+        <label class="check"><input type="checkbox" id="f2-paper" checked> Paper's values</label>
+      </div>
+      <div id="chart-fig2"></div>
+      <p class="readout" id="f2-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\text{loss}=\mathbb{E}\big[e^{-\lambda P}\big]</texd></div>
+      <p>The paper's “loss”; its “utility” is the negative.</p>
+      <div class="eq"><texd>p(c)-p(0)\;\propto\;c^{2/3}</texd></div>
+      <p>The scaling law (§5.1). p(0) is the delta hedge's zero-cost price. The fitted slope is printed on the chart.</p>
+      <p class="src">results/replication_authors_grid/summary.csv · src/ndh/paper_values.py</p>
+    </div>
+  </div>
+
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title" id="f4-title">The band network converges in a tenth of the training</p>
+      <p class="fig-sub">Paper Figures 4, 6 and A1. Training loss per iteration, 20-iteration rolling mean; markers where each network first comes within 10⁻⁴ of the better final loss (the pre-registered rule).</p>
+      <div class="controls">
+        <div class="ctl"><span>Option</span><div class="seg" role="group" aria-label="Option" id="f4-opt"><button aria-pressed="true" data-v="european">European</button><button aria-pressed="false" data-v="lookback">Lookback</button></div></div>
+        <div class="ctl"><span>Cost</span><div class="seg" role="group" aria-label="Cost" id="f4-cost"><button aria-pressed="true" data-v="11">c = 5.5×10⁻⁴</button><button aria-pressed="false" data-v="21">c = 6.7×10⁻³</button></div></div>
+        <div class="ctl"><span>Learning rate</span><div class="seg" role="group" aria-label="Learning rate" id="f4-lr"><button aria-pressed="false" data-v="0.0001">10⁻⁴</button><button aria-pressed="true" data-v="0.001">10⁻³</button><button aria-pressed="false" data-v="0.01">10⁻²</button></div></div>
+        <label class="check"><input type="checkbox" id="f4-seeds"> Individual seeds</label>
+      </div>
+      <div id="chart-fig4"></div>
+      <p class="readout" id="f4-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\theta\leftarrow\theta-\eta\,\frac{\partial\rho}{\partial\theta}</texd></div>
+      <p>Eq. 10 (Adam in practice). Each iteration: <span data-b="n_paths"></span> fresh paths.</p>
+      <p>Other learning rates exist for the European option at these two costs, seed 0 only (Appendix A).</p>
+      <p class="src">results/replication_authors_grid/histories.jsonl</p>
+    </div>
+  </div>
+
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title" id="cells-title">Where our numbers miss the paper's, and by how much</p>
+      <p class="fig-sub">Each dot is one table cell: ours minus the paper's. The grey band is ±2 standard errors (the rule). Filled: inside. Hollow: outside.</p>
+      <div class="controls">
+        <div class="ctl"><span>Table</span><div class="seg" role="group" aria-label="Table" id="cells-tab"><button aria-pressed="false" data-v="B1">B1 loss</button><button aria-pressed="true" data-v="B2">B2 price</button><button aria-pressed="false" data-v="B4">B4 lookback</button></div></div>
+      </div>
+      <div id="chart-cells"></div>
+      <p class="readout" id="cells-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\lvert\text{ours}-\text{paper}\rvert\le 2\sqrt{\mathrm{SE}_{\text{ours}}^2+\mathrm{SE}_{\text{paper}}^2}</texd></div>
+      <p>SE = seed standard deviation / √5. Strict: a steady offset of a few 10⁻⁵ fails it.</p>
+      <p>Table B4 is not part of the rule: its band-network column disagrees with the paper's own Figure 5.</p>
+      <p class="src">make_report.against_paper · summary.csv · paper_values.py</p>
+    </div>
+  </div>
+  <div class="prose" style="margin-top:32px">
+    <h3>Reading the miss</h3>
+    <p id="cells-reading"></p>
+  </div>
+</section>
+
+<!-- ============================================================ 05 GAPS -->
+<section class="chapter" id="gaps" aria-labelledby="h-gaps">
+  <p class="eyebrow"><span class="n">05</span> &nbsp;What the paper doesn't say</p>
+  <h2 id="h-gaps">Matching digit by digit found four things the paper leaves out.</h2>
+
+  <div class="prose">
+    <h3>1. The tables use 28 hedging steps, not 30</h3>
+    <p>Section 5 says <tex>t=0,\tfrac{1}{365},\dots,\tfrac{30}{365}</tex>. The authors' code counts the time points as <code>int((30/365)/(1/365))</code>. In floating point that division lands a hair below 30, and <code>int()</code> truncates it. Try it here; this is your browser's arithmetic, which follows the same IEEE-754 rules as Python's:</p>
+  </div>
+  <div class="figure full">
+    <div class="plot">
+      <div class="controls">
+        <label class="ctl"><span>Maturity (days)</span><div class="row"><input type="range" id="t-days" min="5" max="60" step="1" value="30" aria-label="Maturity in days"><output id="t-days-o"></output></div></label>
+        <label class="ctl"><span>Days per year</span><select id="t-dpy"><option>252</option><option selected>365</option></select></label>
+      </div>
+      <pre class="code" id="trunc" aria-live="polite"></pre>
+      <p class="small">Evidence: the paper's zero-cost price <span class="num" data-b="paper_p0"></span> equals the 28-day Black–Scholes price; our 28-step run gives <span class="num" data-b="our_p0"></span>.</p>
+    </div>
+  </div>
+
+  <div class="prose" style="margin-top:40px">
+    <h3>2. The public notebook drifts; the paper's tables seem not to</h3>
+    <p>The notebook builds prices as <tex>\exp(\sigma W-\sigma^2t/2)</tex> with <tex>W</tex> summed over 28 steps but <tex>t</tex> running to 30 days: a slight downward drift. At high cost the band network stops hedging, so its price there is the risk of the bare option, which can be computed exactly. The paper sits on the drift-free value.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">The paper's no-hedge price matches the drift-free simulation</p>
+      <div id="chart-drift"></div>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\mathbb{E}[S_T]=e^{-\sigma^2\cdot\frac{2}{365}/2}</texd></div>
+      <p>The notebook's expected final price, below 1.</p>
+      <p class="src">docs/08-replication.md §6.1</p>
+    </div>
+  </div>
+
+  <div class="prose" style="margin-top:40px">
+    <h3>3. The paper's benchmark used a band about 13% narrower than its Eq. 20</h3>
+    <p>Our Whalley–Wilmott losses came out below Table B1 at high costs. Testing the candidate causes one by one: the drift explains about a quarter of the gap; the rest almost disappears if the band is narrower by <tex>(2/3)^{1/3}\approx0.874</tex>, which is Eq. 20 without its 3/2: the remaining gaps are within about one of the paper's standard deviations (the largest, at the top cost, is 35 against 33). Narrower and wider bands both move away. Our code keeps Eq. 20 as printed, because it is the theory.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">A band 0.874 times as wide closes almost all of the gap</p>
+      <p class="fig-sub">Ours minus paper, European loss, in units of 10⁻⁶. Grey: ± the paper's seed standard deviation. Only measured configurations are shown.</p>
+      <div id="chart-wwgap"></div>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\Big(\tfrac{3cS\Gamma^2}{2\lambda}\Big)^{1/3}\times\Big(\tfrac23\Big)^{1/3}=\Big(\tfrac{cS\Gamma^2}{\lambda}\Big)^{1/3}</texd></div>
+      <p>Equivalent to Eq. 20 with λ = 1.5. The paper's main comparison, band against feed-forward network, is unaffected.</p>
+      <p class="src">docs/08-replication.md §6.2 (3 seeds × 20 batches × 50,000 paths)</p>
+    </div>
+  </div>
+
+  <div class="prose" style="margin-top:40px">
+    <h3>4. The lookback's greeks assume continuous monitoring</h3>
+    <p>The lookback pays the maximum of daily prices, but the closed-form greeks (Conze–Viswanathan, as in the authors' library) assume the maximum is watched continuously, which overvalues the daily option by 13–17%. With those greeks our Whalley–Wilmott band widens until it stops trading, while the paper's keeps trading: the same narrower-band signature, amplified.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">Lookback benchmark: ours flattens at the no-hedge price, the paper's keeps rising</p>
+      <div id="chart-lookback"></div>
+      <div id="lookback-s2"></div>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>V=(M-K)^++S N(d_1)-L N(d_2)+S\big[N(d_1)(\log\tfrac{S}{L}+\tfrac{\sigma^2\tau}{2})+\sigma\sqrt\tau\,\varphi(d_1)\big]</texd></div>
+      <p>L = max(M, K). Delta and gamma by automatic differentiation (exact).</p>
+      <p class="src">docs/08-replication.md §6.3 (CPU run, 30 Nov)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 06 LAB -->
+<section class="chapter lab" id="lab" aria-labelledby="h-lab">
+  <p class="eyebrow"><span class="n">06</span> &nbsp;Hedging lab</p>
+  <h2 id="h-lab">Run the trained networks yourself.</h2>
+  <div class="prose">
+    <p>Generate price paths and hedge them five ways: the trained band network and feed-forward network (the actual weights from the replication, run in your browser), the Whalley–Wilmott band, the daily delta hedge, and no hedge at all. Costs are limited to the 22 the networks were trained at; σ is fixed at 20%, the only volatility they saw.</p>
+  </div>
+  <div class="figure full">
+    <div class="plot">
+      <div class="controls">
+        <div class="ctl"><span>Option</span><div class="seg" role="group" aria-label="Option" id="lab-opt"><button aria-pressed="true" data-v="european">European</button><button aria-pressed="false" data-v="lookback">Lookback</button></div></div>
+        <label class="ctl"><span>Cost rate c (trained values)</span><div class="row"><input type="range" id="lab-cost" min="0" max="21" step="1" value="11" aria-label="Cost rate"><output id="lab-cost-o"></output></div></label>
+        <label class="ctl"><span>Network seed</span><div class="row"><input type="range" id="lab-seed" min="0" max="4" step="1" value="0" aria-label="Network seed"><output id="lab-seed-o"></output></div></label>
+        <label class="ctl"><span>Paths</span><select id="lab-n"><option>250</option><option>500</option><option>1000</option><option selected>2000</option><option>5000</option></select></label>
+        <button class="btn" id="lab-run" type="button">Simulate new paths</button>
+        <span class="status" id="lab-status" aria-live="polite"></span>
+      </div>
+      <div class="lab-grid">
+        <div><p class="panel-label">Price of one path <span id="lab-path-o"></span></p><div id="lab-price"></div>
+          <label class="ctl" style="margin-top:6px"><span>Path shown</span><div class="row"><input type="range" id="lab-path" min="0" max="999" step="1" value="0" aria-label="Path shown"></div></label></div>
+        <div><p class="panel-label">Holdings on that path · shaded: the band network's no-trade band</p><div id="lab-hold"></div></div>
+        <div><p class="panel-label">Cumulative trading cost on that path</p><div id="lab-cost-chart"></div></div>
+        <div><p class="panel-label">Final wealth P across all paths</p><div id="lab-dist"></div></div>
+      </div>
+      <div style="padding:16px 20px 4px;border-top:1px solid var(--inverse-hairline)">
+        <p class="panel-label">Risk across all simulated paths</p>
+        <div id="lab-table"></div>
+        <p class="small" style="margin-top:10px">Risk ρ = log mean e<sup>−P</sup> with its Monte Carlo standard error (hidden below 200 paths). Reference ρ: for the band network, feed-forward network and Whalley–Wilmott, the replication's value for the same cost and option (5 seeds × 20 batches × 50,000 paths); for the delta hedge and no hedge, 1,000,000 paths in this same browser engine. A hedger is marked lowest only when it beats the runner-up by more than two standard errors; on a few thousand paths the unhedged position's heavy right tail often makes it look better than it is, so trust the reference column for ranking. Paths follow the authors' 28-step grid with their drift, the setting the networks were trained in.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 07 NIFTY DATA -->
+<section class="chapter" id="nifty-data" aria-labelledby="h-nd">
+  <p class="eyebrow"><span class="n">07</span> &nbsp;NIFTY 50: data and calibration</p>
+  <h2 id="h-nd">Only two numbers change for India: volatility and cost.</h2>
+  <div class="prose">
+    <p>The paper uses no real data. To take the method to NIFTY 50, every formula stays the same and two inputs are measured instead: σ from realised volatility, and c from India's taxes, fees and spread in each tax period. The data are NSE's own daily files cross-checked against Yahoo Finance: <span data-b="trading_days"></span> trading days from <span data-b="first_day"></span> to <span data-b="last_day"></span>, cut into <span data-b="windows"></span> non-overlapping 21-trading-day months.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title" id="vol-title">NIFTY ran calmer than the paper's 20% in most months</p>
+      <p class="fig-sub">Realised volatility over the 63 trading days before each month (no look-ahead), and India VIX on its first day. Ticks below the axis mark rule changes.</p>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Realised σ, 63 days</span><span><i style="background:var(--nohedge)"></i>India VIX</span><span><i style="background:var(--band)"></i>Paper's σ = 0.20</span></div>
+      <div id="chart-vol"></div>
+      <p class="readout" id="vol-readout" aria-live="polite"></p>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>\hat\sigma=\sqrt{252}\;\operatorname{sd}\big(\log\tfrac{S_{j}}{S_{j-1}}\big)_{63\text{ days}}</texd></div>
+      <p>Measured on the 63 days up to the month's first day; a test changes later prices and checks σ does not move.</p>
+      <p class="src">results/calibration/windows_calibrated.csv · configs/market_rules.yaml</p>
+    </div>
+  </div>
+
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title" id="cost-title">Tax, not the spread, sets the cost of a trade</p>
+      <p class="fig-sub">Cost per unit traded, by tax period. Stacked parts in units of 10⁻⁵.</p>
+      <div class="controls"><div class="ctl"><span>Spread case</span><div class="seg" role="group" aria-label="Spread case" id="cost-case"><button aria-pressed="true" data-v="base">Base: half a tick</button><button aria-pressed="false" data-v="stress">Stress: 0.5 points</button></div></div></div>
+      <div id="chart-cost"></div>
+    </div>
+    <div class="eqs">
+      <h4>Behind this chart</h4>
+      <div class="eq"><texd>c=\tfrac{\text{STT}}{2}+\tfrac{\text{stamp}}{2}+(\text{exch}+\text{SEBI})(1+\text{GST})+\tfrac{\text{half spread}}{\text{level}}</texd></div>
+      <p>One-sided taxes are halved: a hedge both buys and sells. Brokerage (a flat fee per order) is excluded.</p>
+      <p class="src">results/calibration/calibration.md</p>
+    </div>
+  </div>
+
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title" id="spread-title">The textbook spread estimators fail on a market this liquid</p>
+      <p class="fig-sub">Monthly estimates from daily high, low and close, front-month NIFTY future, in index points (log scale), against one tick. Months where Abdi–Ranaldo returns exactly zero sit on the floor.</p>
+      <div class="legend"><span><i style="background:var(--ink);height:6px;width:6px"></i>Corwin–Schultz (2012)</span><span><i style="background:transparent;border:1px solid var(--muted);height:6px;width:6px"></i>Abdi–Ranaldo (2017)</span><span><i style="background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px)"></i>One tick</span></div>
+      <div id="chart-spread"></div>
+    </div>
+    <div class="eqs">
+      <h4>Why not use them</h4>
+      <p>Both compare the day's price range with what volatility alone would produce. When the true spread is a few ticks and the range is hundreds of ticks, they return the noise in the range.</p>
+      <p>So the half spread is set from the exchange's tick size: <b>base</b> half a tick, <b>stress</b> 0.5 index points (5–10 ticks). Every NIFTY result is run with both.</p>
+      <p class="src">results/calibration/monthly_spreads.csv · src/ndh/spread.py</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 08 NIFTY RESULTS -->
+<section class="chapter" id="nifty-results" aria-labelledby="h-nr">
+  <p class="eyebrow"><span class="n">08</span> &nbsp;NIFTY 50: results</p>
+  <h2 id="h-nr">Does the advantage survive real months?</h2>
+  <div class="prose">
+    <p>Two questions, each with its rule fixed in advance. First, on a simulated market with NIFTY's volatility and 21-day months, does the band network still beat the feed-forward network (same rule as the replication)? Second, hedging each of the <span data-b="windows"></span> real months in turn, is the band network less risky than each benchmark? There the verdict comes from a 95% paired bootstrap interval of the risk difference: below zero is clearly less risky, containing zero is no clear difference over sixteen years of data, above zero is clearly more risky.</p>
+  </div>
+  <div id="nifty-results-body"></div>
+</section>
+
+<!-- ============================================================ 09 ENGINEERING -->
+<section class="chapter" id="engineering" aria-labelledby="h-eng">
+  <p class="eyebrow"><span class="n">09</span> &nbsp;Engineering</p>
+  <h2 id="h-eng">One formula, one function, one test.</h2>
+  <div class="prose">
+    <p>The package <code>src/ndh</code> follows the paper section by section, each function citing its equation. <span data-b="tests"></span> automated tests run on every push: hand-worked examples, mathematical properties (martingale, the three rules of Proposition 2.5 to 10⁻¹²), no-look-ahead checks that change only future prices, and the authors' own library, <code>pfhedge</code>, used only inside tests as an independent reference.</p>
+  </div>
+  <div class="figure">
+    <div class="plot">
+      <p class="fig-title">Where the tests are</p>
+      <div id="chart-tests"></div>
+    </div>
+    <div class="eqs">
+      <h4>This page</h4>
+      <p>The browser maths mirrors <code>src/ndh</code> function by function and is tested against PyTorch on fixed paths: holdings and wealth agree to 10⁻⁹ for every method, both options and three costs.</p>
+      <p>Every number on this page is exported from the result files by <code>scripts/export_dashboard.py</code>; verdicts come from the same functions as the README.</p>
+      <p class="src" id="eng-src"></p>
+    </div>
+  </div>
+  <div class="cols-2" style="margin-top:40px">
+    <div class="prose">
+      <h3>Compute</h3>
+      <p>The full grid would take about 160 hours on a laptop CPU. On Kaggle's free GPUs one job took about 77 seconds, so the 660 jobs would brush the 12-hour session limit on one GPU. The runner splits the grid into two shards, one per T4 GPU, merges them, and refuses to start any job after 11 h 15 min, so the results file is always written. Replication takes about six hours.</p>
+      <p class="small">Source: docs/00-setup.md</p>
+    </div>
+    <div class="prose">
+      <h3>Reproduce</h3>
+<pre class="code"><span class="c"># every formula's test</span>
+pip install -e ".[dev,data]" && pytest
+<span class="c"># NSE + Yahoo data, then clean and calibrate</span>
+python scripts/download_data.py
+python scripts/build_data.py
+python scripts/calibrate_nifty.py
+<span class="c"># Kaggle: notebooks/kaggle_runner.ipynb</span>
+python scripts/backtest_nifty.py
+python scripts/make_report.py
+<span class="c"># this page</span>
+python scripts/export_dashboard.py
+node dashboard/build.mjs</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 LIMITS -->
+<section class="chapter" id="limits" aria-labelledby="h-lim">
+  <p class="eyebrow"><span class="n">10</span> &nbsp;Limits and verdict</p>
+  <h2 id="h-lim">What this shows, and how far it goes.</h2>
+  <div class="cols-2">
+    <div class="prose">
+      <h3>Limits</h3>
+      <ul class="plain">
+        <li><b>Trained on a simple market.</b> The networks learn on geometric Brownian motion; NIFTY has fat tails, jumps and volatility clustering. The backtest tests them out of model, which is the point.</li>
+        <li><b>About <span data-b="windows"></span> independent months.</b> Every real-data comparison carries a bootstrap interval; small groups are descriptive only.</li>
+        <li><b>Low costs.</b> NIFTY's costs sit at the bottom of the paper's grid, where the methods are closest.</li>
+        <li><b>An assumed spread.</b> No free quote history exists; the stress case bounds the effect.</li>
+        <li><b>Stylised options.</b> The paper's European and lookback calls, hedged daily at the close: no market impact, no volatility smile.</li>
+      </ul>
+    </div>
+    <div class="prose">
+      <h3>Verdict so far</h3>
+      <div id="verdict-final"></div>
+    </div>
+  </div>
+  <footer>
+    <p>Imaki, S., Imajo, K., Ito, K., Minami, K. and Nakagawa, K. (2021). <em>No-Transaction Band Network: A Neural Network Architecture for Efficient Deep Hedging.</em> arXiv:2103.01775. Market data: National Stock Exchange of India archives and Yahoo Finance; only derived statistics are shown. Code: <a href="https://github.com/basurishav-21/Deep-hedging-NIFTY-50-Project">github.com/basurishav-21/Deep-hedging-NIFTY-50-Project</a> (MIT).</p>
+    <p class="mono" id="build-meta"></p>
+  </footer>
+</section>
+
+</main>
+</div>
+<div class="tooltip" id="tooltip" role="status"></div>
+<script src="data/meta.js"></script>
+<script src="data/replication.js"></script>
+<script src="data/findings.js"></script>
+<script src="data/nifty.js"></script>
+<script src="data/labref.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

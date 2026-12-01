@@ -189,8 +189,10 @@ At low costs we match. As costs rise our band widens until, from c ≈ 4×10⁻�
 from there on), it never trades, and our price settles at the price of not hedging (0.01835). The paper's column keeps rising to 0.020775, above
 that: its Whalley–Wilmott keeps trading and pays for it, as a narrower band would (section 6.2).
 Table B4's band-network column is already known to disagree with Figure 5, so the lookback is
-judged on the figures. The run with daily greeks, and this table for all costs, come from Kaggle
-session 2:
+judged on the figures. The run with daily greeks, and this table for all costs, come from
+`scripts/lookback_benchmark.py`, run on CPU on 1 Dec 2026. (The same step in Kaggle session 2
+failed on the GPU: the daily greeks built one helper value on the CPU. Fixed the same day in
+`ndh.greeks`, with a regression test that runs wherever a GPU is available.)
 
 <!-- REPORT:LOOKBACK:START -->
 | Cost c | Paper (Table B4) | Ours, continuous greeks | Ours, daily greeks |

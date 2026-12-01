@@ -1,0 +1,17 @@
+{
+  "name": "ndh-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "d3": "^7.9.0",
+    "esbuild": "^0.25.0",
+    "katex": "^0.16.11",
+    "@fontsource/source-serif-4": "^5.1.0",
+    "@fontsource/ibm-plex-sans": "^5.1.0",
+    "@fontsource/ibm-plex-mono": "^5.1.0"
+  }
+}

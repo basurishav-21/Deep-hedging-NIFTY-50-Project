@@ -70,7 +70,9 @@ def european_call_gamma(s, tau, sigma, strike: float = 1.0) -> torch.Tensor:
 # --------------------------------------------------------------------------------------
 
 
-def lookback_call_price(s, running_max, tau, sigma, strike: float = 1.03) -> torch.Tensor:
+def lookback_call_price(
+    s, running_max, tau, sigma, strike: float | torch.Tensor = 1.03
+) -> torch.Tensor:
     """Fixed-strike lookback call, continuous monitoring, r = 0.
 
     With L = max(M, K) and d1 = [log(S/L) + sigma^2 tau / 2] / (sigma sqrt(tau)):
@@ -82,8 +84,10 @@ def lookback_call_price(s, running_max, tau, sigma, strike: float = 1.03) -> tor
     in); the bracket is the extra value of being paid the maximum instead of the final price.
     """
     s = torch.as_tensor(s)
-    m = torch.as_tensor(running_max, dtype=s.dtype)
-    tau = torch.as_tensor(tau, dtype=s.dtype)
+    # Every input follows s onto its device (CPU or GPU); a CPU strike with GPU prices fails.
+    m = torch.as_tensor(running_max, dtype=s.dtype, device=s.device)
+    tau = torch.as_tensor(tau, dtype=s.dtype, device=s.device)
+    strike = torch.as_tensor(strike, dtype=s.dtype, device=s.device)
     level = torch.clamp(m, min=strike)  # L = max(M, K)
     log_sl = torch.log(s / level)
     vol_sqrt_t = sigma * torch.sqrt(tau.clamp(min=_MIN_TAU))
@@ -116,9 +120,9 @@ def lookback_call_price_daily(
     (Phase 8); the networks keep the continuous delta, as in the paper and pfhedge.
     """
     s = torch.as_tensor(s)
-    a = BGK_BETA * torch.as_tensor(sigma, dtype=s.dtype) * math.sqrt(dt)
+    a = BGK_BETA * torch.as_tensor(sigma, dtype=s.dtype, device=s.device) * math.sqrt(dt)
     shift = torch.exp(a)
-    m = torch.as_tensor(running_max, dtype=s.dtype)
+    m = torch.as_tensor(running_max, dtype=s.dtype, device=s.device)
     return lookback_call_price(s, m * shift, tau, sigma, strike * shift) / shift
 
 

@@ -29,3 +29,11 @@ runs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+
+# Dashboard: dependencies and build output (GitHub rebuilds them)
+dashboard/node_modules/
+dashboard/dist/
+
+# Personal working files: not part of the project
+Claude outputs/
