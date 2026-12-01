@@ -1,6 +1,7 @@
 # NIFTY 50 Deep Hedging: No-Transaction Band Network
 
 [![CI](https://github.com/basurishav-21/Deep-hedging-NIFTY-50-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/basurishav-21/Deep-hedging-NIFTY-50-Project/actions/workflows/ci.yml)
+[![Dashboard](https://github.com/basurishav-21/Deep-hedging-NIFTY-50-Project/actions/workflows/pages.yml/badge.svg)](https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-from%20scratch-orange)
 ![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)
@@ -12,7 +13,29 @@ to, and backtested on, the **NIFTY 50** index from 2010 to 2026.
 
 The method is not changed. Every formula is its own tested function, in the paper's order, citing
 its equation number. Where the paper leaves a detail out, the choice is written down in
-[`docs/`](docs/) as an explicit assumption.
+[`docs/`](docs/) as an explicit assumption. Every claim is judged by a rule fixed before the
+results were seen.
+
+**[Open the interactive research dashboard →](https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/)** the whole study on one page, with the
+trained networks running live in your browser.
+
+[![The research dashboard: the band the network learned, around the Black–Scholes delta](docs/assets/dashboard_hero.png)](https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/)
+
+## At a glance
+
+- **The paper's central claims reproduce.** The band network has the lower loss at 21 of 22 costs
+  for both options, learns on its own to stop trading when costs are high, and trains in 56–105
+  iterations where the standard feed-forward network needs 616 or does not settle within 1,000.
+- **The paper's exact table values do not,** within the strict rule used here (27 of 66 cells
+  within two standard errors). Matching them digit by digit turned up four details the paper
+  does not state ([below](#what-we-found-about-the-paper)).
+- **On NIFTY 50,** the advantage holds in simulation at India's volatility. On 195 real months it
+  trades less (₹58 per lot a month in costs, against ₹85 for the feed-forward network and ₹151 for
+  daily delta hedging, European call) but is not clearly less risky than the other trained
+  hedgers: at India's low costs, there is little left to save.
+- **Engineering:** 207 Python tests and 23 browser-against-PyTorch parity tests run on every push;
+  660 training and scoring runs on Kaggle's free GPUs; every results section is generated from the
+  result files by one script.
 
 ## Results
 
@@ -54,15 +77,18 @@ Replicating it closely turned up four things the paper doesn't state
    0.022101 equals the Black–Scholes price for 28 days; we reproduce it (0.022100).
 2. **The public notebook adds a slight downward drift that the tables don't seem to have.** The
    paper's no-hedge level (0.022675) matches the drift-free value (0.022665), not the notebook's
-   (0.022608). A drift-free rerun is set up for comparison.
+   (0.022608). A drift-free rerun of the whole grid tests this (Kaggle session 3; its table
+   appears in docs/08 when it lands).
 3. **Its Whalley–Wilmott benchmark uses a band about 13% narrower than its own Eq. 20.** With that
    band, our numbers match the paper's within one standard deviation at three of the four costs
-   tested and just outside at the highest (−35 against 33, in 10⁻⁶); with
-   Eq. 20 as printed, they don't. Our code keeps Eq. 20. The paper's main comparison, band
-   network against feed-forward network, is unaffected.
+   tested and just outside at the highest (−35 against 33, in 10⁻⁶); with Eq. 20 as printed, they
+   don't. Our code keeps Eq. 20. The paper's main comparison, band network against feed-forward
+   network, is unaffected.
 4. **Its lookback benchmark's greeks assume the price is watched continuously.** The lookback pays
-   the highest *daily* price, and the continuous-monitoring formula overvalues that by 13–17%. We
-   test both versions against Table B4 (docs/08, section 6.3).
+   the highest *daily* price, and the continuous-monitoring formula overvalues that by 13–17%.
+   Correcting the greeks for daily monitoring does not explain Table B4 either: with both versions
+   our Whalley–Wilmott stops trading at high costs and levels off at 0.018347, while the paper's
+   keeps rising to 0.020775. The continuous version is slightly closer (docs/08, section 6.3).
 
 ## The idea in two minutes
 
@@ -86,12 +112,40 @@ so the network only has to learn where the edges are. It learns faster and hedge
 | Data | NSE daily closes, India VIX and every NIFTY futures contract, 4 Jan 2010 to 27 Nov 2026 (4,173 trading days), cross-checked against Yahoo Finance | [docs/01](docs/01-data.md) |
 | Calibration | σ from 63-day realised volatility (median 0.14, against the paper's 0.20); c from the taxes and fees of each tax period plus half the bid–ask spread | [docs/09](docs/09-calibration.md) |
 | Simulation | The paper's experiment rerun at NIFTY's volatility, over 21-trading-day months | [docs/09](docs/09-calibration.md) |
-| Backtest | Every hedger run on 195 real one-month windows, hedged at the index close and, as a check, in futures with contract rolls; results in normalised units and rupees per lot | [docs/10](docs/10-backtest.md) |
+| Backtest | Every hedger run on 195 real one-month windows, hedged at the index close and, as a check, in futures with contract rolls; results in normalised units and rupees per lot, with four robustness variants | [docs/10](docs/10-backtest.md) |
 
 The bid–ask spread is not published historically. Two estimators from daily prices were tried
 and fail on a market this liquid (`results/calibration/spread_evidence.md`). So the spread is set
 from the exchange's tick size (base case: half a tick per trade) with a stress case of 0.5 index
 points, and every NIFTY result is run with both.
+
+## The interactive dashboard
+
+**[https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/](https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/)**
+
+A single page in eleven chapters: the problem, the idea, the theory with every equation, the
+replication against the paper's tables, the four findings, NIFTY data and calibration, the NIFTY
+results, and the engineering behind it. Every number on it is exported from the result files by
+[`scripts/export_dashboard.py`](scripts/export_dashboard.py), and the verdicts come from the same
+functions as this README.
+
+Its **Hedging lab** runs the actual trained networks in your browser: pick a cost, simulate
+thousands of paths, and compare the band network, the feed-forward network, Whalley–Wilmott,
+delta hedging and no hedge. The browser maths mirrors `src/ndh` function by function and is
+tested against PyTorch to 10⁻⁹ ([`dashboard/tests/`](dashboard/tests/)).
+
+[![The Hedging lab: five hedgers on the same simulated paths](docs/assets/dashboard_lab.png)](https://basurishav-21.github.io/Deep-hedging-NIFTY-50-Project/#lab)
+
+To build it locally (Node.js 20 or later):
+
+```bash
+python scripts/export_dashboard.py --fixtures   # data and test references from results/
+cd dashboard && npm ci && npm test && npm run build
+# open dashboard/dist/index.html in a browser: it works offline
+```
+
+GitHub Actions rebuilds and publishes it on every push to `main`
+([`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
 
 ## Reproducing the results
 
@@ -103,13 +157,31 @@ pytest                                # every formula's test
 python scripts/download_data.py       # NSE and Yahoo files (resumable, about 1-2 hours)
 python scripts/build_data.py          # clean daily table, futures, windows, data report
 python scripts/calibrate_nifty.py     # sigma, costs, the NIFTY configs
-# Kaggle (free GPU): notebooks/kaggle_runner.ipynb with SESSION = "replication", then "nifty"
+# Kaggle (free GPU): notebooks/kaggle_runner.ipynb with SESSION = "replication", "nifty",
+# and optionally "driftfree"
 python scripts/backtest_nifty.py      # real-path backtest, all four variants
 python scripts/make_report.py         # writes every results section
+python scripts/export_dashboard.py    # refreshes the dashboard's data
 ```
 
 The full experiment grid takes about 160 hours on a laptop CPU and about 9.5 hours on Kaggle's
-free GPUs, so the long runs live in [`notebooks/kaggle_runner.ipynb`](notebooks/kaggle_runner.ipynb).
+free GPUs (two GPUs per session), so the long runs live in
+[`notebooks/kaggle_runner.ipynb`](notebooks/kaggle_runner.ipynb).
+
+## Engineering
+
+- **Tests:** 207 Python tests (plus one that runs only on a GPU) cover every formula against
+  closed forms, the paper's own numbers and the authors' library; 23 parity tests check the
+  dashboard's browser maths against PyTorch. All run on every push
+  ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), together with `ruff` lint and format
+  checks; pre-commit hooks run the same checks locally.
+- **Pre-registered verdicts:** the rules in the table above were written before any full-size run,
+  and [`scripts/make_report.py`](scripts/make_report.py) applies them mechanically. A verdict is
+  never edited by hand.
+- **Reproducible runs:** fixed seeds, every configuration saved next to its results, and a Kaggle
+  runner that splits the grid over two GPUs, stops before the session limit and resumes where it
+  left off.
+- **Data licensing respected:** raw exchange data is downloaded by script, never committed.
 
 ## Project layout
 
@@ -129,11 +201,13 @@ src/ndh/               the package, one module per paper section
   data/, calibrate.py, spread.py    NIFTY data, calibration and spread evidence
   backtest.py, units.py  real-path backtest, rupees per lot
 scripts/               command-line entry points (download, build, calibrate, sweep, figures,
-                       backtest, report)
+                       backtest, report, dashboard export)
 tests/                 automated checks, run on every push (GitHub Actions)
+dashboard/             the research dashboard: src/ (page, charts, browser maths), tests/
+                       (parity with PyTorch), site/data/ (exported results and network weights)
 docs/                  a plain-language page per phase
 notebooks/             the Kaggle runner
-results/               tables, figures and reports (raw NSE data is not committed)
+results/               tables, figures, trained models and reports (raw NSE data is not committed)
 ```
 
 ## Documentation
@@ -162,8 +236,7 @@ results/               tables, figures and reports (raw NSE data is not committe
 - **Bid–ask spread:** set from the tick size, with a stress case (see above).
 - **One real path per month:** about 195 outcomes, so every backtest comparison carries a
   bootstrap interval, and small groups are descriptive only.
-- **Open items,** each documented with its evidence: the drift-free replication run, and the
-  lookback benchmark with daily-monitoring greeks (docs/08, section 6).
+- **Still open:** the drift-free replication run (Kaggle session 3), which tests finding 2.
 
 ## Data
 
@@ -171,7 +244,10 @@ Market data comes from the National Stock Exchange of India's public archives an
 Finance. Raw files are **not** redistributed: `scripts/download_data.py` fetches them, and only
 derived statistics (volatility, costs, data-quality checks) are committed under `results/`.
 
-## Reference
+## How to cite
+
+GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives APA and
+BibTeX entries for this work. Please also cite the original paper:
 
 Imaki, S., Imajo, K., Ito, K., Minami, K. and Nakagawa, K. (2021). No-Transaction Band Network:
 A Neural Network Architecture for Efficient Deep Hedging. arXiv:2103.01775.
