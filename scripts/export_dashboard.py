@@ -373,9 +373,23 @@ def findings() -> dict:
         }
         for r in _parse_md_table(text, "Cost c | Paper (Table B4)")
     ]
+    try:  # written by make_report.py once Kaggle session 3 (drift-free) exists
+        runs = [
+            {
+                "simulation": r[0],
+                "within": int(r[1].split("/")[0]),
+                "n": int(r[1].split("/")[1]),
+                "level": _md_number(r[2]),
+            }
+            for r in _parse_md_table(text, "Simulation | Table B2 cells within")
+        ]
+        driftfree_run = {"status": "ready", "runs": runs}
+    except ValueError:
+        driftfree_run = {"status": "pending", "waiting_for": "Kaggle session 3"}
     return {
         "source": "docs/08-replication.md section 6 (checks run 30 Nov 2026)",
         "drift": drift,
+        "driftfree_run": driftfree_run,
         "ww_width": ww,
         "ww_other_factors": other_factors,
         "lookback_continuous": lookback,

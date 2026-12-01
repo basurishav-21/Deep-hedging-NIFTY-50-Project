@@ -703,6 +703,13 @@ function driftChart() {
     f.g.append('text').attr('class', 'axis-label').attr('x', f.w).attr('y', f.h + 30).attr('text-anchor', 'end').text('price of not hedging, European, λ = 1');
   }
   chart('chart-drift', draw, draw);
+  const run = document.getElementById('driftfree-run'), dr = F.driftfree_run;
+  if (run && dr?.status === 'ready' && dr.runs.length === 2) {
+    const [withDrift, free] = dr.runs;
+    run.innerHTML = `A full rerun of the grid without the drift supports this: <span class="num">${free.within} of ${free.n}</span> of Table B2's prices fall within two standard errors of the paper, against <span class="num">${withDrift.within} of ${withDrift.n}</span> with the drift, and the band network's no-hedge level moves from <span class="num">${f6(withDrift.level)}</span> to <span class="num">${f6(free.level)}</span>, towards the paper's 0.022675.`;
+  } else if (run) {
+    run.innerHTML = '<span class="tag pending">pending</span> A full rerun without the drift (Kaggle session 3) tests this.';
+  }
 }
 
 function wwGapChart() {
